@@ -29,6 +29,15 @@
     getConfig: () => call('config_get'), // Config
     saveConfig: (config) => call('config_save', { config }), // validates, persists, pushes to phones
     actionIds: () => call('action_ids'), // string[]
+    // OBS Studio (obs-websocket 5). Rejections are strings like "obsAuth: OBS needs a password".
+    obsGetSettings: () => call('obs_get_settings'), // { host, port, hasPassword }
+    obsSaveSettings: (host, port, password) => call('obs_save_settings', { host, port, password }), // password: null keeps it
+    obsInfo: () => call('obs_info'), // { obsVersion, websocketVersion, currentScene }
+    obsScenes: () => call('obs_scenes'), // { current, scenes: string[] }
+    obsSceneItems: (scene) => call('obs_scene_items', { scene: scene || null }), // { id, name, enabled }[]; no scene = live scene
+    obsInputs: () => call('obs_inputs'), // string[]
+    obsFilters: (source) => call('obs_filters', { source }), // { name, enabled }[]
+    obsHotkeys: () => call('obs_hotkeys'), // string[]
     onEvent(cb) {
       listeners.add(cb);
       return () => listeners.delete(cb);

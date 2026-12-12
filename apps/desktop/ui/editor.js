@@ -49,6 +49,16 @@
     'volume-down': `<path ${F} d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4Z"/><path ${S} d="M15.5 9a4.5 4.5 0 0 1 0 6"/>`,
     mute: `<path ${F} d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4Z"/><path ${S} d="M16 9.5l5 5M21 9.5l-5 5"/>`,
     star: `<path ${F} d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.6l6.1-.8Z"/>`,
+    scene: `<rect ${S} x="3" y="5" width="18" height="14" rx="2.5"/><path ${S} d="M3 10h18M8 5v5M13 5v5"/>`,
+    eye: `<path ${S} d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle ${F} cx="12" cy="12" r="2.8"/>`,
+    'eye-off': `<path ${S} d="M2 12s3.6-6.5 10-6.5c2 0 3.7.6 5.1 1.4M22 12s-3.6 6.5-10 6.5c-2 0-3.7-.6-5.1-1.4M4 4l16 16"/>`,
+    mic: `<rect ${F} x="9" y="3" width="6" height="11" rx="3"/><path ${S} d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>`,
+    'mic-off': `<rect ${F} x="9" y="3" width="6" height="11" rx="3"/><path ${S} d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M3.5 3.5l17 17"/>`,
+    record: `<circle ${F} cx="12" cy="12" r="7.5"/>`,
+    stop: `<rect ${F} x="6" y="6" width="12" height="12" rx="2"/>`,
+    broadcast: `<circle ${F} cx="12" cy="12" r="2.4"/><path ${S} d="M8 8a5.7 5.7 0 0 0 0 8M16 8a5.7 5.7 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/>`,
+    camera: `<rect ${S} x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path ${F} d="M17.5 10.5l3.7-2.2a.6.6 0 0 1 .9.5v6.4a.6.6 0 0 1-.9.5l-3.7-2.2Z"/>`,
+    replay: `<path ${S} d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/><path ${F} d="M10.5 9v6l4.5-3Z"/>`,
   };
   const svg = (name, extra) =>
     `<svg viewBox="0 0 24 24" aria-hidden="true" ${extra || ''}>${ICONS[name] || `<rect ${F} x="5" y="5" width="14" height="14" rx="3"/>`}</svg>`;
@@ -71,6 +81,14 @@
     kids.flat().forEach((c) => c != null && n.append(c.nodeType ? c : document.createTextNode(c)));
     return n;
   };
+  UR.h = h;
+  const obsOf = (id) => (UR.obs && UR.obs.isObs(id) ? UR.obs : null);
+  const actIcon = (id) => (obsOf(id) && UR.obs.icon(id)) || (id.includes('next') ? 'next' : id.includes('previous') ? 'previous' : id.includes('mute') ? 'mute' : 'play-pause');
+  /* Actions grouped for display: media keys first, then OBS in catalog order. */
+  const grouped = () => [
+    ['grpMedia', actions.filter((id) => !obsOf(id))],
+    ['grpObs', actions.filter((id) => obsOf(id))],
+  ].filter(([, ids]) => ids.length);
 
   let root, cfg = null, actions = [], loadError = false;
   let sel = { profile: null, folder: null, page: null, el: null };
@@ -129,9 +147,10 @@
     return null;
   }
   function newElement(col, row, actionId) {
+    const obsIcon = actionId && obsOf(actionId) ? UR.obs.icon(actionId) : null;
     return {
       id: 'el-' + rid(), col, row, colSpan: 1, rowSpan: 1, kind: 'button',
-      appearance: { title: actionId ? actLabel(actionId) : UR.t('newButton'), color: COLORS[0] },
+      appearance: { title: actionId ? actLabel(actionId) : UR.t('newButton'), color: COLORS[0], ...(obsIcon ? { icon: obsIcon } : {}) },
       bindings: actionId ? { onTap: { type: actionId, params: {} } } : {},
     };
   }
@@ -177,22 +196,41 @@
       h('h5', {}, UR.t('actions')),
       h('p', { class: 'hint-t' }, UR.t('palHint')),
       ...(actions.length
-        ? actions.map((id) =>
-            h('button', {
-              class: 'chip', draggable: true, title: id,
-              ondragstart: (e) => { e.dataTransfer.setData('application/x-action', id); e.dataTransfer.effectAllowed = 'copy'; },
-              onclick: () => assignOrCreate(id),
-            }, h('span', { html: svg(id.includes('next') ? 'next' : id.includes('previous') ? 'previous' : id.includes('mute') ? 'mute' : 'play-pause') }),
-              h('span', {}, actLabel(id), h('small', {}, id)))
-          )
+        ? grouped().flatMap(([label, ids]) => [
+            h('h5', { class: 'grp' }, UR.t(label)),
+            ...(label === 'grpObs' ? [obsBar()] : []),
+            ...ids.map((id) =>
+              h('button', {
+                class: 'chip', draggable: true, title: id,
+                ondragstart: (e) => { e.dataTransfer.setData('application/x-action', id); e.dataTransfer.effectAllowed = 'copy'; },
+                onclick: () => assignOrCreate(id),
+              }, h('span', { html: svg(actIcon(id)) }),
+                h('span', {}, actLabel(id), h('small', {}, id)))
+            ),
+          ])
         : [h('p', { class: 'hint-t' }, UR.t('noActions'))])
     );
+  }
+
+  /* Connection status + settings button shown above the OBS actions. */
+  function obsBar() {
+    const dot = h('i', { class: 'obs-dot' });
+    const txt = h('span', {}, '…');
+    const btn = h('button', { class: 'ed-btn obs-conn', onclick: () => UR.obs.openSettings(refresh) }, dot, txt);
+    const refresh = async () => {
+      const ok = await UR.obs.ping();
+      dot.classList.toggle('on', ok);
+      txt.textContent = UR.t(ok ? 'obsOn' : 'obsOff') + ' · ' + UR.t('obsConnection');
+    };
+    refresh();
+    return btn;
   }
 
   function assignOrCreate(id) {
     const e = element();
     if (e) {
       e.bindings.onTap = { type: id, params: {} };
+      if (obsOf(id) && !e.appearance.icon) e.appearance.icon = UR.obs.icon(id);
       commit();
       renderGrid();
       renderInspector();
@@ -308,7 +346,8 @@
     const binds = GESTURES.map(([key]) => {
       const inst = e.bindings[key];
       const options = [h('option', { value: '' }, UR.t('noAction'))];
-      actions.forEach((id) => options.push(h('option', { value: id, selected: inst && inst.type === id }, actLabel(id))));
+      grouped().forEach(([label, ids]) =>
+        options.push(h('optgroup', { label: UR.t(label) }, ids.map((id) => h('option', { value: id, selected: inst && inst.type === id }, actLabel(id))))));
       if (inst && !known.has(inst.type)) options.push(h('option', { value: inst.type, selected: true }, UR.t('unknownAction', { id: inst.type })));
       const box = h('div', { class: 'bind' }, h('b', {}, UR.t(key)));
       const selEl = h('select', { onchange: (ev) => {
@@ -317,7 +356,9 @@
         commit(); renderGrid(); renderInspector();
       } }, options);
       box.append(selEl);
-      if (inst) {
+      if (inst && obsOf(inst.type)) {
+        box.append(...UR.obs.paramFields(inst, commit));
+      } else if (inst) {
         const err = h('div', { class: 'err', hidden: true }, UR.t('badJson'));
         const ta = h('textarea', { spellcheck: false, 'aria-label': UR.t('params'), oninput: (ev) => {
           try {

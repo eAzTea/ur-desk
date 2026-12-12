@@ -132,6 +132,15 @@
 .row2 input[type=number]{width:70px}
 .bind{border:1px solid var(--e-border);border-radius:10px;padding:10px;margin-bottom:8px;background:var(--e-bg)}
 .bind>b{display:block;font-size:12.5px;margin-bottom:6px}
+.ed h5.grp{margin:16px 0 8px}
+.obs-conn{display:flex;align-items:center;gap:8px;width:100%;margin-bottom:10px;font-size:12px;text-align:left}
+.obs-dot{width:9px;height:9px;border-radius:50%;background:var(--e-faint);flex:none}
+.obs-dot.on{background:#22b573;box-shadow:0 0 0 3px rgba(34,181,115,.2)}
+.bind .pf{display:block;margin-top:8px;font-size:11px;font-weight:700;color:var(--e-faint)}
+.bind .pf input{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:7px 9px;border-radius:8px;border:1px solid var(--e-border2);
+  background:var(--e-surface);color:var(--e-text);font:inherit;font-size:13px}
+.bind .obs-hint{margin-top:6px;font-size:11px;color:var(--e-faint)}
+.bind .obs-hint.bad{color:var(--e-danger)}
 .ed-insp hr{border:0;border-top:1px solid var(--e-border);margin:18px 0}
 .ed-empty{padding:30px;text-align:center;color:var(--e-dim)}
 

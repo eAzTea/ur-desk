@@ -242,6 +242,7 @@
     maybeAutoDive();
   }
   UR.closeSheet = closeSheet;
+  UR.openSheet = openSheet;
 
   let pendingId = null;
   function showPending(p) {

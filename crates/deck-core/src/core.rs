@@ -11,7 +11,7 @@ use crate::storage::{LoadStatus, Store};
 use crate::util::Secret;
 use crate::views::*;
 use crate::{firewall, net};
-use deck_protocol::model::{Config, CONFIG_SCHEMA_VERSION};
+use deck_protocol::model::{Config, ObsSettings, CONFIG_SCHEMA_VERSION};
 use deck_protocol::wire::{InputKind, PublicProfile, ServerMsg};
 use parking_lot::RwLock;
 use serde::Serialize;
@@ -147,6 +147,7 @@ impl Core {
     /// connected phone. The desktop settings (network, language) are kept from the stored config.
     pub fn replace_layout(&self, mut new: Config) -> Result<(), String> {
         new.validate()?;
+        self.validate_actions(&new)?;
         {
             let mut cfg = self.inner.config.write();
             new.settings = cfg.settings.clone();
@@ -169,9 +170,40 @@ impl Core {
         Ok(())
     }
 
+    /// Runs the parameter validator of every bound action that is registered. Unknown action types
+    /// are kept (they may belong to a feature of another build).
+    fn validate_actions(&self, cfg: &Config) -> Result<(), String> {
+        for e in cfg.profiles.iter().flat_map(|p| &p.folders).flat_map(|f| &f.pages).flat_map(|p| &p.elements) {
+            let b = &e.bindings;
+            for inst in [&b.on_tap, &b.on_long_press, &b.on_press, &b.on_release].into_iter().flatten() {
+                if let Some(action) = self.inner.registry.get(&inst.action_type) {
+                    action
+                        .validate(&inst.params)
+                        .map_err(|err| format!("{}: {}", inst.action_type, err.detail.unwrap_or(err.code)))?;
+                }
+            }
+        }
+        Ok(())
+    }
+
     fn save_config(&self) -> std::io::Result<()> {
         let cfg = self.inner.config.read().clone();
         self.inner.config_store.save(&cfg)
+    }
+
+    pub fn obs_settings(&self) -> ObsSettings {
+        self.inner.config.read().settings.obs.clone()
+    }
+
+    pub fn set_obs_settings(&self, obs: ObsSettings) -> Result<(), String> {
+        if obs.host.trim().is_empty() || obs.host.len() > 253 || obs.host.chars().any(|c| c.is_whitespace() || c == '/') {
+            return Err("invalid OBS host".into());
+        }
+        if obs.port == 0 || obs.password.len() > 256 {
+            return Err("invalid OBS port or password".into());
+        }
+        self.inner.config.write().settings.obs = obs;
+        self.save_config().map_err(|e| format!("could not save the configuration: {e}"))
     }
 
     // ---- network / server ----
