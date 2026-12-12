@@ -10,27 +10,73 @@ const MOVE_TOLERANCE_PX = 18;
 export function Deck({ connection, snap }: { connection: DeckConnection; snap: Snapshot }) {
   const t = useT(i18n);
   const profile = snap.profile;
-  const folder = profile?.folders.find((f) => f.id === profile.rootFolder);
-  const page = folder?.pages[0];
+  const [stack, setStack] = useState<string[]>([]);
+  const [pageIdx, setPageIdx] = useState(0);
+  const swipe = useRef<{ x: number; y: number } | null>(null);
+
+  // Walk the stack and drop folders that no longer exist (the layout can change live).
+  const known = new Set(profile?.folders.map((f) => f.id));
+  const trail = stack.filter((id) => known.has(id));
+  const folderId = trail[trail.length - 1] ?? profile?.rootFolder;
+  const folder = profile?.folders.find((f) => f.id === folderId);
+  const pageCount = folder?.pages.length ?? 0;
+  const page = folder?.pages[Math.min(pageIdx, Math.max(pageCount - 1, 0))];
+
+  const open = (target: string) => {
+    setStack([...trail, target]);
+    setPageIdx(0);
+  };
+  const back = () => {
+    setStack(trail.slice(0, -1));
+    setPageIdx(0);
+  };
 
   if (!page || page.elements.length === 0) {
     return (
       <main className="screen center">
         <p className="dim">{t('deck.empty')}</p>
+        {trail.length > 0 && (
+          <button className="ghost" type="button" onClick={back}>
+            {t('deck.back')}
+          </button>
+        )}
       </main>
     );
   }
 
+  const onSwipeEnd = (e: React.PointerEvent<HTMLElement>) => {
+    const s = swipe.current;
+    swipe.current = null;
+    if (!s || pageCount < 2) return;
+    const dx = e.clientX - s.x;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(e.clientY - s.y) * 1.5) {
+      setPageIdx((i) => Math.max(0, Math.min(pageCount - 1, i + (dx < 0 ? 1 : -1))));
+    }
+  };
+
   return (
-    <main className="deck" data-testid="deck">
+    <main
+      className="deck"
+      data-testid="deck"
+      onPointerDown={(e) => (swipe.current = { x: e.clientX, y: e.clientY })}
+      onPointerUp={onSwipeEnd}
+      onPointerCancel={() => (swipe.current = null)}
+    >
       <div
         className="grid"
         style={{ gridTemplateColumns: `repeat(${page.cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${page.rows}, minmax(0, 1fr))` }}
       >
         {page.elements.map((el) => (
-          <Tile key={el.id} el={el} connection={connection} feedback={snap.feedback[el.id]} />
+          <Tile key={el.id} el={el} connection={connection} feedback={snap.feedback[el.id]} onOpen={open} onBack={back} />
         ))}
       </div>
+      {pageCount > 1 && (
+        <div className="dots" data-testid="page-dots" aria-hidden="true">
+          {folder?.pages.map((p, i) => (
+            <i key={p.id} className={i === Math.min(pageIdx, pageCount - 1) ? 'on' : ''} />
+          ))}
+        </div>
+      )}
     </main>
   );
 }
@@ -39,10 +85,14 @@ function Tile({
   el,
   connection,
   feedback,
+  onOpen,
+  onBack,
 }: {
   el: PublicElement;
   connection: DeckConnection;
   feedback: Snapshot['feedback'][string] | undefined;
+  onOpen: (folder: string) => void;
+  onBack: () => void;
 }) {
   const t = useT(i18n);
   const [pressed, setPressed] = useState(false);
@@ -82,7 +132,10 @@ function Tile({
     window.clearTimeout(g.timer);
     setPressed(false);
     if (el.on.up) connection.press(el.id, 'up');
-    if (!cancelled && !g.cancelled && !g.long && el.on.tap) connection.press(el.id, 'tap');
+    if (cancelled || g.cancelled || g.long) return;
+    if (el.kind === 'folder' && el.target) onOpen(el.target);
+    else if (el.kind === 'back') onBack();
+    else if (el.on.tap) connection.press(el.id, 'tap');
   };
 
   const state = feedback?.state;

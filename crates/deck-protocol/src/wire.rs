@@ -92,6 +92,8 @@ pub struct PublicElement {
     pub col_span: u8,
     pub row_span: u8,
     pub kind: ElementKind,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target: Option<String>,
     pub appearance: Appearance,
     pub on: Gestures,
 }
@@ -114,6 +116,7 @@ impl From<&Element> for PublicElement {
             col_span: e.col_span,
             row_span: e.row_span,
             kind: e.kind,
+            target: e.target.clone(),
             appearance: e.appearance.clone(),
             on: Gestures {
                 tap: e.bindings.on_tap.is_some(),

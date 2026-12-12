@@ -29,6 +29,10 @@
     getConfig: () => call('config_get'), // Config
     saveConfig: (config) => call('config_save', { config }), // validates, persists, pushes to phones
     actionIds: () => call('action_ids'), // string[]
+    actionCatalog: () => call('action_catalog'), // ActionInfo[] (id, category, icon, hold, fields[])
+    testAction: (actionType, params) => call('action_test', { actionType, params }), // rejects with "code|detail"
+    sourceList: (source) => call('source_list', { source }), // { label, value }[]
+    pickPath: (what) => call('pick_path', { what }), // string | null
     onEvent(cb) {
       listeners.add(cb);
       return () => listeners.delete(cb);

@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "settings": { "port": 47990, "language": "en" },
+  "profiles": [
+    {
+      "id": "profile-default",
+      "name": "Nav test",
+      "rootFolder": "folder-root",
+      "folders": [
+        {
+          "id": "folder-root",
+          "name": "Home",
+          "pages": [
+            {
+              "id": "page-1",
+              "cols": 4,
+              "rows": 3,
+              "elements": [
+                {
+                  "id": "el-play-pause", "col": 0, "row": 0, "colSpan": 1, "rowSpan": 1, "kind": "button",
+                  "appearance": { "title": "Root button", "icon": "play-pause", "color": "#3b82f6" },
+                  "bindings": { "onTap": { "type": "media.playPause", "params": {} } }
+                },
+                {
+                  "id": "el-to-sub", "col": 2, "row": 0, "colSpan": 1, "rowSpan": 1, "kind": "folder", "target": "folder-sub",
+                  "appearance": { "title": "Sub folder", "icon": "folder", "color": "#22b573" },
+                  "bindings": {}
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "folder-sub",
+          "name": "Sub folder",
+          "pages": [
+            {
+              "id": "page-sub",
+              "cols": 4,
+              "rows": 3,
+              "elements": [
+                {
+                  "id": "el-sub-back", "col": 3, "row": 0, "colSpan": 1, "rowSpan": 1, "kind": "back",
+                  "appearance": { "title": "Back", "icon": "back", "color": "#3b82f6" },
+                  "bindings": {}
+                },
+                {
+                  "id": "el-sub-deeper", "col": 0, "row": 0, "colSpan": 1, "rowSpan": 1, "kind": "folder", "target": "folder-deep",
+                  "appearance": { "title": "Deeper", "icon": "folder", "color": "#22b573" },
+                  "bindings": {}
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "folder-deep",
+          "name": "Deeper",
+          "pages": [
+            {
+              "id": "page-deep",
+              "cols": 4,
+              "rows": 3,
+              "elements": [
+                {
+                  "id": "el-deep-back", "col": 3, "row": 0, "colSpan": 1, "rowSpan": 1, "kind": "back",
+                  "appearance": { "title": "Back", "icon": "back", "color": "#3b82f6" },
+                  "bindings": {}
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

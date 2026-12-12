@@ -62,6 +62,74 @@ const ICONS: Record<string, () => ReactElement> = {
     </>
   ),
   star: () => <path {...FILL} d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.6l6.1-.8Z" />,
+  folder: () => <path {...STROKE} d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />,
+  back: () => <path {...STROKE} d="M10 6l-6 6 6 6M4 12h16" />,
+  app: () => (
+    <>
+      <rect {...STROKE} x="3" y="4" width="18" height="16" rx="2.5" />
+      <path {...STROKE} d="M3 9h18" />
+    </>
+  ),
+  globe: () => (
+    <>
+      <circle {...STROKE} cx="12" cy="12" r="9" />
+      <path {...STROKE} d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+    </>
+  ),
+  keyboard: () => (
+    <>
+      <rect {...STROKE} x="2.5" y="6" width="19" height="12" rx="2.5" />
+      <path {...STROKE} d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M7 14.5h10" />
+    </>
+  ),
+  lock: () => (
+    <>
+      <rect {...STROKE} x="5" y="11" width="14" height="9" rx="2" />
+      <path {...STROKE} d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </>
+  ),
+  terminal: () => <path {...STROKE} d="M5 7l5 5-5 5M12 18h7" />,
+  music: () => (
+    <>
+      <path {...STROKE} d="M9 18V6l11-2v12" />
+      <circle {...STROKE} cx="6" cy="18" r="3" />
+      <circle {...STROKE} cx="17" cy="16" r="3" />
+    </>
+  ),
+  record: () => (
+    <>
+      <circle {...FILL} cx="12" cy="12" r="5.5" />
+      <circle {...STROKE} cx="12" cy="12" r="9" />
+    </>
+  ),
+  scene: () => (
+    <>
+      <rect {...STROKE} x="3" y="6" width="13" height="12" rx="2.5" />
+      <path {...STROKE} d="M16 10.5l5-3v9l-5-3" />
+    </>
+  ),
+  stream: () => (
+    <>
+      <circle {...FILL} cx="12" cy="12" r="2" />
+      <path {...STROKE} d="M7.5 7.5a6.5 6.5 0 0 0 0 9M16.5 7.5a6.5 6.5 0 0 1 0 9M4.5 4.5a10.5 10.5 0 0 0 0 15M19.5 4.5a10.5 10.5 0 0 1 0 15" />
+    </>
+  ),
+  mic: () => (
+    <>
+      <rect {...STROKE} x="9" y="3" width="6" height="11" rx="3" />
+      <path {...STROKE} d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+    </>
+  ),
+  bolt: () => <path {...STROKE} d="M13 3L5 14h6l-1 7 8-11h-6Z" />,
+  stop: () => <rect {...FILL} x="6" y="6" width="12" height="12" rx="2" />,
+  file: () => <path {...STROKE} d="M6 3h8l5 5v13H6ZM14 3v5h5" />,
+  close: () => <path {...STROKE} d="M6 6l12 12M18 6L6 18" />,
+  camera: () => <path {...STROKE} d="M4 8h3l1.5-2h7L17 8h3v11H4zM12 11.5a3 3 0 100 6 3 3 0 000-6z" />,
+  chat: () => <path {...STROKE} d="M4 5h16v11H9l-5 4z" />,
+  clip: () => <path {...STROKE} d="M6 6a2.5 2.5 0 110 5 2.5 2.5 0 010-5zM6 13a2.5 2.5 0 110 5 2.5 2.5 0 010-5zM8 9.5L20 17M8 14.5L20 7" />,
+  power: () => <path {...STROKE} d="M12 3v8M7 6.5a7 7 0 1010 0" />,
+  monitor: () => <path {...STROKE} d="M3 5h18v11H3zM9 20h6M12 16v4" />,
+  text: () => <path {...STROKE} d="M5 6h14M12 6v13M9 19h6" />,
 };
 
 export function iconNames(): string[] {

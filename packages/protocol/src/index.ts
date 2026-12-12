@@ -28,7 +28,8 @@ const publicElement = z.strictObject({
   row: z.number().int(),
   colSpan: z.number().int(),
   rowSpan: z.number().int(),
-  kind: z.literal('button'),
+  kind: z.enum(['button', 'folder', 'back']),
+  target: z.string().optional(),
   appearance,
   on: gestures,
 });

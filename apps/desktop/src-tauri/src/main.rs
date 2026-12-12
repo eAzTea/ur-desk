@@ -54,6 +54,38 @@ async fn config_save(core: State<'_, Core>, config: deck_protocol::model::Config
 }
 
 #[tauri::command]
+async fn action_catalog(core: State<'_, Core>) -> CmdResult<Vec<deck_core::ActionInfo>> {
+    Ok(core.action_catalog())
+}
+
+#[tauri::command]
+async fn action_test(core: State<'_, Core>, action_type: String, params: serde_json::Value) -> CmdResult<()> {
+    core.test_action(&action_type, params).await
+}
+
+#[tauri::command]
+async fn source_list(source: String) -> CmdResult<Vec<deck_windows::Choice>> {
+    tokio::task::spawn_blocking(move || deck_windows::list_source(&source)).await.map_err(|e| e.to_string())
+}
+
+/// Native file or folder picker for the editor's browse buttons. Returns `None` when cancelled.
+#[tauri::command]
+async fn pick_path(what: String) -> CmdResult<Option<String>> {
+    tokio::task::spawn_blocking(move || {
+        let dialog = rfd::FileDialog::new();
+        let picked = match what.as_str() {
+            "folder" => dialog.pick_folder(),
+            "wav" => dialog.add_filter("WAV", &["wav"]).pick_file(),
+            "exe" => dialog.add_filter("Programs", &["exe", "lnk", "bat", "cmd"]).pick_file(),
+            _ => dialog.pick_file(),
+        };
+        picked.map(|p| p.to_string_lossy().into_owned())
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 async fn action_ids(core: State<'_, Core>) -> CmdResult<Vec<String>> {
     Ok(core.action_ids())
 }
@@ -183,6 +215,10 @@ fn main() {
             devices,
             config_get,
             config_save,
+            action_catalog,
+            action_test,
+            source_list,
+            pick_path,
             action_ids,
             get_firewall,
             get_report,

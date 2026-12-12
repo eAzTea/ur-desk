@@ -17,5 +17,7 @@ pub mod util;
 pub mod views;
 
 pub use crate::core::{Core, CoreEvent, CoreOptions};
-pub use actions::{Action, ActionCtx, ActionError, Registry};
+pub use actions::{
+    param_int, param_str, param_str_opt, Action, ActionCtx, ActionError, ActionInfo, FieldKind, FieldSpec, Registry,
+};
 pub use deck_protocol::wire::InputKind;

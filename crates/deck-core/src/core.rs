@@ -1,6 +1,6 @@
 //! The application core: owns config, devices, pairing, registry and the phone server.
 
-use crate::actions::{Action, Registry};
+use crate::actions::{Action, ActionInfo, Registry};
 use crate::devices::{Device, DeviceStore};
 use crate::error::{CoreError, ServerError};
 use crate::hub::Hub;
@@ -143,8 +143,24 @@ impl Core {
         ids
     }
 
+    /// Everything the editor needs to offer actions and build their forms.
+    pub fn action_catalog(&self) -> Vec<ActionInfo> {
+        self.inner.registry.catalog()
+    }
+
+    /// Runs an action once from the editor ("Test action"). Errors are `code|detail`.
+    pub async fn test_action(&self, action_type: &str, params: Value) -> Result<(), String> {
+        let action = self.inner.registry.get(action_type).ok_or("actionUnavailable|".to_string())?;
+        let fail = |e: crate::actions::ActionError| format!("{}|{}", e.code, e.detail.unwrap_or_default());
+        action.validate(&params).map_err(fail)?;
+        let ctx = crate::actions::ActionCtx { device_id: "desktop".into() };
+        action.execute(ctx, params, InputKind::Tap).await.map_err(fail)
+    }
+
     /// Replaces the layout: validates, persists atomically and pushes the new profile to every
     /// connected phone. The desktop settings (network, language) are kept from the stored config.
+    /// Action parameters are not checked here: a half-filled button must still be saved, and the
+    /// action reports invalid parameters itself when it runs.
     pub fn replace_layout(&self, mut new: Config) -> Result<(), String> {
         new.validate()?;
         {
@@ -218,10 +234,22 @@ impl Core {
             let mut slot = self.inner.server.lock().await;
             if slot.handle.is_none() {
                 let port = self.inner.config.read().settings.port;
-                let result = match self.resolve_bind_ip() {
+                let mut result = match self.resolve_bind_ip() {
                     Ok(ip) => server::start(self.clone(), ip, port).await,
                     Err(e) => Err(e),
                 };
+                // The PC got another address (DHCP, other Wi-Fi): follow the recommended adapter so
+                // the QR code on screen is valid again. Phones have to pair again on the new URL.
+                if matches!(result, Err(ServerError::AddressUnavailable(_))) && !self.inner.options.allow_loopback {
+                    if let Some(a) = net::recommended(&net::list_adapters()) {
+                        tracing::warn!(new = %a.ip, "configured address is gone; switching to the recommended adapter");
+                        self.inner.config.write().settings.bind_ip = Some(a.ip.to_string());
+                        if let Err(e) = self.save_config() {
+                            tracing::error!(error = %e, "could not save the new address");
+                        }
+                        result = server::start(self.clone(), IpAddr::V4(a.ip), port).await;
+                    }
+                }
                 match result {
                     Ok(h) => {
                         slot.handle = Some(h);
@@ -275,7 +303,7 @@ impl Core {
         Ok(self.start_server().await)
     }
 
-    /// Watches for the bound address disappearing (Wi-Fi change, VPN toggle, ...) and reports it.
+    /// Watches for the bound address disappearing (Wi-Fi change, VPN toggle, ...) and moves the server to the current one.
     pub fn spawn_network_watch(&self) {
         let core = self.clone();
         tokio::spawn(async move {
@@ -287,11 +315,12 @@ impl Core {
                 };
                 if let Some(IpAddr::V4(ip)) = bound {
                     if !net::local_ips().contains(&ip) {
-                        tracing::warn!(%ip, "bound address disappeared; stopping phone server");
+                        tracing::warn!(%ip, "bound address disappeared; restarting the phone server");
                         core.stop_server().await;
-                        core.inner.server.lock().await.error = Some(ServerError::AddressUnavailable(ip.to_string()));
-                        core.emit(CoreEvent::ServerChanged);
+                        core.start_server().await;
                     }
+                } else if matches!(core.inner.server.lock().await.error, Some(ServerError::AddressUnavailable(_))) {
+                    core.start_server().await;
                 }
             }
         });

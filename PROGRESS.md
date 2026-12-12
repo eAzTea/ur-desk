@@ -11,17 +11,30 @@ Working name: **UR-DESK** (change it only in `brand.json`, then `npm run brand`)
 - Phone web app (`apps/mobile`, React, green glass tiles, logo).
 - Logo `apps/desktop/logo.svg` -> all icons via `npm run icons` (`scripts/make-icons.mjs`).
 
+- Folders as real grid tiles (own page, back tile at top right, double-click enters/leaves in the editor, "← Zurück" in the top bar),
+  pages, phone navigation (stack in `Deck.tsx`).
+- Action catalog + editor forms + "Test" button; Windows actions (apps, files/folders/URLs, hotkeys, push-to-talk, text snippets,
+  Game Bar clip/record/screenshot, soundboard WAV, lock, Spotify link/media keys).
+- Pointer-event drag and drop in the editor (tile move/swap, palette -> cell); verified live with real mouse input.
+- Server follows the PC's IP automatically; phones must pair again after an IP change.
+- Playwright e2e (`e2e/`, runs against the real `deck-server --features e2e`): folder -> subfolder -> back -> back passes in
+  Chromium (Edge) with a Pixel 7 viewport. Run: `cd e2e; $env:E2E_CHANNEL="msedge"; npx playwright test`.
+
 ## Open
-- Folders on the grid, back tile, phone navigation, pages with swipe.
-- Action catalog with editor forms; Windows actions (apps, files/folders/URLs, hotkeys, commands, lock).
-- Macros, Audio (master + per application, sliders), OBS (obs-websocket 5), import/export, tray, autostart, installer.
-- Playwright suite (`npm run e2e`), manual test checklist.
+- Audio (master + per application, mic mute, sliders, two-way state), OBS (obs-websocket 5), macros.
+- Import/export, tray, autostart, installer, home-screen guide.
+- More e2e (pairing, unpaired press rejected, ack/error, offline overlay), `docs/MANUAL_TESTS.md`.
+- Auto-dive when the app starts with a phone already connected (open question).
 
 ## Decisions
 - Rust backend; the phone only sends "element X pressed". Actions and parameters live only on the PC.
 - Plain HTTP on the LAN (trusted networks only). A changed IP requires pairing again.
-- Tauri `dragDropEnabled: false`, otherwise WebView2 blocks HTML5 drag and drop in the editor.
+- Tauri `dragDropEnabled: false`; HTML5 `dragstart` still did not fire in WebView2, so the editor uses pointer events (`dragSource`).
+- Do not use the CSS class `.nav` in the editor: the hero page defines a global `.nav` (absolute). Folder tiles use `navtile`.
 
 ## Known limits
 - Real iPhone / Android not tested by me; Playwright WebKit is not Safari on iOS.
 - Simulated input does not reach programs running as administrator.
+- Spotify cannot autoplay a playlist (the link opens, play via media key); `sound.play` is WAV only and plays on the PC;
+  Game Bar actions need Xbox Game Bar; plain HTTP on the LAN can be sniffed.
+- Playwright browser download fails here: only installed Edge is used for e2e; WebKit not installed.

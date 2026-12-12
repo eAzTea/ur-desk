@@ -71,6 +71,10 @@ pub struct Page {
 #[serde(rename_all = "camelCase")]
 pub enum ElementKind {
     Button,
+    /// Opens another folder of the same profile (`Element::target`). Handled by the phone alone.
+    Folder,
+    /// Returns to the previous folder. Handled by the phone alone.
+    Back,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -84,6 +88,9 @@ pub struct Element {
     #[serde(default = "one")]
     pub row_span: u8,
     pub kind: ElementKind,
+    /// Folder id, only for `ElementKind::Folder`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target: Option<String>,
     #[serde(default)]
     pub appearance: Appearance,
     #[serde(default)]
@@ -139,6 +146,7 @@ impl Config {
             col_span: 1,
             row_span: 1,
             kind: ElementKind::Button,
+            target: None,
             appearance: Appearance {
                 title: "Play / Pause".into(),
                 icon: Some("play-pause".into()),
@@ -241,6 +249,14 @@ impl Config {
                         if e.appearance.title.chars().count() > MAX_NAME {
                             return Err(format!("title of {} is too long", e.id));
                         }
+                        match (e.kind, &e.target) {
+                            (ElementKind::Folder, Some(t)) if p.folders.iter().any(|x| &x.id == t) => {}
+                            (ElementKind::Folder, _) => {
+                                return Err(format!("folder button {} points to a folder that does not exist", e.id));
+                            }
+                            (_, Some(_)) => return Err(format!("only folder buttons can have a target ({})", e.id)),
+                            _ => {}
+                        }
                         if let Some(c) = &e.appearance.color {
                             let ok = c.len() == 7 && c.starts_with('#') && c[1..].chars().all(|ch| ch.is_ascii_hexdigit());
                             if !ok {
@@ -270,8 +286,11 @@ const MAX_PAGES: usize = 32;
 const MAX_GRID: u8 = 12;
 
 /// Built-in icons. The phone UI (`packages/ui`) and the editor must know the same names.
-pub const ICON_NAMES: &[&str] =
-    &["play-pause", "play", "pause", "next", "previous", "volume-up", "volume-down", "mute", "star"];
+pub const ICON_NAMES: &[&str] = &[
+    "play-pause", "play", "pause", "next", "previous", "volume-up", "volume-down", "mute", "star", "folder", "back", "app",
+    "globe", "keyboard", "lock", "terminal", "music", "record", "scene", "stream", "mic", "bolt", "stop", "file", "close",
+    "camera", "chat", "clip", "power", "monitor", "text",
+];
 
 fn check_id(id: &str, what: &str) -> Result<(), String> {
     let ok = !id.is_empty() && id.len() <= 64 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
