@@ -11,7 +11,7 @@ use crate::storage::{LoadStatus, Store};
 use crate::util::Secret;
 use crate::views::*;
 use crate::{firewall, net};
-use deck_protocol::model::{Config, CONFIG_SCHEMA_VERSION};
+use deck_protocol::model::{Config, ObsSettings, CONFIG_SCHEMA_VERSION};
 use deck_protocol::wire::{InputKind, PublicProfile, ServerMsg};
 use parking_lot::RwLock;
 use serde::Serialize;
@@ -188,6 +188,21 @@ impl Core {
     fn save_config(&self) -> std::io::Result<()> {
         let cfg = self.inner.config.read().clone();
         self.inner.config_store.save(&cfg)
+    }
+
+    pub fn obs_settings(&self) -> ObsSettings {
+        self.inner.config.read().settings.obs.clone()
+    }
+
+    pub fn set_obs_settings(&self, obs: ObsSettings) -> Result<(), String> {
+        if obs.host.trim().is_empty() || obs.host.len() > 253 || obs.host.chars().any(|c| c.is_whitespace() || c == '/') {
+            return Err("invalid OBS host".into());
+        }
+        if obs.port == 0 || obs.password.len() > 256 {
+            return Err("invalid OBS port or password".into());
+        }
+        self.inner.config.write().settings.obs = obs;
+        self.save_config().map_err(|e| format!("could not save the configuration: {e}"))
     }
 
     // ---- network / server ----
@@ -485,6 +500,7 @@ impl Core {
         }
         .ok_or("noAction")?;
         let action = self.inner.registry.get(&inst.action_type).ok_or("actionUnavailable")?;
+        action.validate(&inst.params).map_err(|_| "invalidParams")?;
         Ok((action, inst.params.clone()))
     }
 

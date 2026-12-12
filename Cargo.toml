@@ -4,6 +4,7 @@ members = [
   "crates/deck-protocol",
   "crates/deck-core",
   "crates/deck-windows",
+  "crates/deck-obs",
   "crates/deck-server",
   "apps/desktop/src-tauri",
 ]

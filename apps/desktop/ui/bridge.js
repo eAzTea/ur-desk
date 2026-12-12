@@ -33,6 +33,15 @@
     testAction: (actionType, params) => call('action_test', { actionType, params }), // rejects with "code|detail"
     sourceList: (source) => call('source_list', { source }), // { label, value }[]
     pickPath: (what) => call('pick_path', { what }), // string | null
+    // OBS Studio (obs-websocket 5). Rejections are strings like "obsAuth: OBS needs a password".
+    obsGetSettings: () => call('obs_get_settings'), // { host, port, hasPassword }
+    obsSaveSettings: (host, port, password) => call('obs_save_settings', { host, port, password }), // password: null keeps it
+    obsInfo: () => call('obs_info'), // { obsVersion, websocketVersion, currentScene }
+    obsScenes: () => call('obs_scenes'), // { current, scenes: string[] }
+    obsSceneItems: (scene) => call('obs_scene_items', { scene: scene || null }), // { id, name, enabled }[]; no scene = live scene
+    obsInputs: () => call('obs_inputs'), // string[]
+    obsFilters: (source) => call('obs_filters', { source }), // { name, enabled }[]
+    obsHotkeys: () => call('obs_hotkeys'), // string[]
     onEvent(cb) {
       listeners.add(cb);
       return () => listeners.delete(cb);

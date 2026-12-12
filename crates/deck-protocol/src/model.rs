@@ -26,6 +26,8 @@ pub struct Settings {
     pub port: u16,
     #[serde(default = "default_language")]
     pub language: String,
+    #[serde(default)]
+    pub obs: ObsSettings,
 }
 
 fn default_port() -> u16 {
@@ -37,7 +39,34 @@ fn default_language() -> String {
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { bind_ip: None, port: DEFAULT_PORT, language: default_language() }
+        Self { bind_ip: None, port: DEFAULT_PORT, language: default_language(), obs: ObsSettings::default() }
+    }
+}
+
+pub const OBS_DEFAULT_PORT: u16 = 4455;
+
+/// Connection to the obs-websocket server of OBS Studio (v28+, protocol v5). Stays on this PC.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ObsSettings {
+    #[serde(default = "obs_default_host")]
+    pub host: String,
+    #[serde(default = "obs_default_port")]
+    pub port: u16,
+    #[serde(default)]
+    pub password: String,
+}
+
+fn obs_default_host() -> String {
+    "127.0.0.1".into()
+}
+fn obs_default_port() -> u16 {
+    OBS_DEFAULT_PORT
+}
+
+impl Default for ObsSettings {
+    fn default() -> Self {
+        Self { host: obs_default_host(), port: OBS_DEFAULT_PORT, password: String::new() }
     }
 }
 
@@ -289,7 +318,7 @@ const MAX_GRID: u8 = 12;
 pub const ICON_NAMES: &[&str] = &[
     "play-pause", "play", "pause", "next", "previous", "volume-up", "volume-down", "mute", "star", "folder", "back", "app",
     "globe", "keyboard", "lock", "terminal", "music", "record", "scene", "stream", "mic", "bolt", "stop", "file", "close",
-    "camera", "chat", "clip", "power", "monitor", "text",
+    "camera", "chat", "clip", "power", "monitor", "text", "eye", "eye-off", "mic-off", "broadcast", "replay",
 ];
 
 fn check_id(id: &str, what: &str) -> Result<(), String> {

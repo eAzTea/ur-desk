@@ -12,6 +12,7 @@ tauri-build = { version = "2", features = [] }
 deck-core = { path = "../../../crates/deck-core" }
 deck-protocol = { path = "../../../crates/deck-protocol" }
 deck-windows = { path = "../../../crates/deck-windows" }
+deck-obs = { path = "../../../crates/deck-obs" }
 tauri = { version = "2", features = [] }
 tauri-plugin-single-instance = "2"
 serde = { version = "1", features = ["derive"] }

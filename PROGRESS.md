@@ -9,6 +9,9 @@ Working name: **UR-DESK** (change it only in `brand.json`, then `npm run brand`)
 - Desktop UI from the user's design (`apps/desktop/ui`, vanilla JS, green): hero scene, QR lanyard, animated dive into the editor
   once a phone connects, editor (grid, drag, appearance, live sync), glass look for buttons.
 - Phone web app (`apps/mobile`, React, green glass tiles, logo).
+- OBS Studio control (`crates/deck-obs`, obs-websocket 5, tested against a mock server): scenes (switch/next/previous),
+  show/hide/toggle sources, mute, filters, stream, record (+pause), virtual cam, replay buffer, studio mode, hotkeys.
+  Editor has an "OBS Studio" palette group, name pickers filled live from OBS and a connection dialog (`apps/desktop/ui/obs.js`).
 - Logo `apps/desktop/logo.svg` -> all icons via `npm run icons` (`scripts/make-icons.mjs`).
 
 - Folders as real grid tiles (own page, back tile at top right, double-click enters/leaves in the editor, "← Zurück" in the top bar),
@@ -19,9 +22,13 @@ Working name: **UR-DESK** (change it only in `brand.json`, then `npm run brand`)
 - Server follows the PC's IP automatically; phones must pair again after an IP change.
 - Playwright e2e (`e2e/`, runs against the real `deck-server --features e2e`): folder -> subfolder -> back -> back passes in
   Chromium (Edge) with a Pixel 7 viewport. Run: `cd e2e; $env:E2E_CHANNEL="msedge"; npx playwright test`.
+- DE/EN language toggle (hero + editor, stored in localStorage `ur-desk.lang`); hero "Sign in" descender clip fixed.
+- Half-filled buttons can be saved: action parameters are validated when a button is pressed (`resolve_action` -> `invalidParams`),
+  not when the layout is saved. The editor shows the real save error next to the status.
 
 ## Open
-- Audio (master + per application, mic mute, sliders, two-way state), OBS (obs-websocket 5), macros.
+- Audio (master + per application, mic mute, sliders, two-way state), macros.
+- OBS: live state on buttons (e.g. lit while muted/recording); not tested against a real OBS yet.
 - Import/export, tray, autostart, installer, home-screen guide.
 - More e2e (pairing, unpaired press rejected, ack/error, offline overlay), `docs/MANUAL_TESTS.md`.
 - Auto-dive when the app starts with a phone already connected (open question).
@@ -38,3 +45,4 @@ Working name: **UR-DESK** (change it only in `brand.json`, then `npm run brand`)
 - Spotify cannot autoplay a playlist (the link opens, play via media key); `sound.play` is WAV only and plays on the PC;
   Game Bar actions need Xbox Game Bar; plain HTTP on the LAN can be sniffed.
 - Playwright browser download fails here: only installed Edge is used for e2e; WebKit not installed.
+- The OBS password is stored in plain text in the local config file.

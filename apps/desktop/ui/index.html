@@ -55,7 +55,7 @@ button{font:inherit;color:inherit}
 .flash{position:absolute;inset:0;background:#fff;opacity:0;z-index:2;pointer-events:none}
 .sb{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;
   background:radial-gradient(ellipse at 50% 42%,rgba(52,197,138,.20),rgba(4,16,11,0) 62%)}
-.sb-logo{font-weight:900;font-size:76px;letter-spacing:.04em;line-height:1;
+.sb-logo{font-weight:900;font-size:76px;letter-spacing:.04em;line-height:1.25;padding:0 .04em .08em;margin:-.12em 0 -.08em;
   background:linear-gradient(180deg,#fff,#9fd8bf);-webkit-background-clip:text;background-clip:text;color:transparent}
 .sb-line{font-weight:600;font-size:23px;letter-spacing:.02em;color:rgba(255,255,255,.62);display:flex;align-items:center;gap:12px}
 .sb-dots{display:flex;gap:9px}
@@ -149,6 +149,12 @@ body.is-editor .ui .nav,body.is-editor .wm,body.is-editor .badge-pos{visibility:
 .dev .meta{flex:1;min-width:0}.dev .meta b{display:block;font-size:15px}
 .dev .meta span{font-size:12px;color:#5a665f}
 .sheet .empty{font-size:14px;color:#5a665f;padding:8px 0 12px}
+.sheet .fld{display:block;margin:0 0 12px;font-size:12px;font-weight:700;color:#44504a}
+.sheet .fld input{display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px 10px;border:1px solid #c9d6ce;border-radius:4px;
+  font:inherit;font-size:14px;font-weight:500;color:var(--ink);background:#fff}
+.sheet .fld-row{display:grid;grid-template-columns:1fr 110px;gap:10px}
+.sheet .obs-msg{font-size:13px;font-weight:600;min-height:20px;margin:2px 0 0;color:#44504a}
+.sheet .obs-msg.ok{color:#14704a}.sheet .obs-msg.bad{color:#a32626}
 
 @media (max-width:820px){
   .tag{font-size:13px;height:30px;padding:0 12px}
@@ -222,6 +228,7 @@ body.is-editor .ui .nav,body.is-editor .wm,body.is-editor .badge-pos{visibility:
 <script src="bridge.js"></script>
 <script src="scene.js"></script>
 <script src="editor.js"></script>
+<script src="obs.js"></script>
 <script src="boot.js"></script>
 </body>
 </html>

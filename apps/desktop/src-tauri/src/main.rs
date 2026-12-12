@@ -4,6 +4,8 @@
 use deck_core::paths::DataDir;
 use deck_core::views::*;
 use deck_core::{Core, CoreEvent, CoreOptions, Registry};
+use deck_obs::{Filter, ObsHandle, ObsInfo, SceneItem, SceneList};
+use deck_protocol::model::ObsSettings;
 use tauri::{AppHandle, Emitter, Manager, State};
 use tracing_appender::non_blocking::WorkerGuard;
 
@@ -135,6 +137,70 @@ async fn add_firewall_rule(core: State<'_, Core>) -> CmdResult<()> {
     core.add_firewall_rule().await
 }
 
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ObsSettingsView {
+    host: String,
+    port: u16,
+    has_password: bool,
+}
+
+#[tauri::command]
+async fn obs_get_settings(obs: State<'_, ObsHandle>) -> CmdResult<ObsSettingsView> {
+    let s = obs.settings();
+    Ok(ObsSettingsView { host: s.host, port: s.port, has_password: !s.password.is_empty() })
+}
+
+/// `password: None` keeps the stored password; `Some("")` clears it.
+#[tauri::command]
+async fn obs_save_settings(
+    core: State<'_, Core>,
+    obs: State<'_, ObsHandle>,
+    host: String,
+    port: u16,
+    password: Option<String>,
+) -> CmdResult<()> {
+    let password = password.unwrap_or_else(|| obs.settings().password);
+    let settings = ObsSettings { host: host.trim().to_string(), port, password };
+    core.set_obs_settings(settings.clone())?;
+    obs.set_settings(settings);
+    Ok(())
+}
+
+#[tauri::command]
+async fn obs_info(obs: State<'_, ObsHandle>) -> CmdResult<ObsInfo> {
+    obs.info().await.map_err(err)
+}
+
+#[tauri::command]
+async fn obs_scenes(obs: State<'_, ObsHandle>) -> CmdResult<SceneList> {
+    obs.scenes().await.map_err(err)
+}
+
+#[tauri::command]
+async fn obs_scene_items(obs: State<'_, ObsHandle>, scene: Option<String>) -> CmdResult<Vec<SceneItem>> {
+    let scene = match scene.filter(|s| !s.is_empty()) {
+        Some(s) => s,
+        None => obs.scenes().await.map_err(err)?.current.ok_or("obsNotFound: no current scene")?,
+    };
+    obs.scene_items(&scene).await.map_err(err)
+}
+
+#[tauri::command]
+async fn obs_inputs(obs: State<'_, ObsHandle>) -> CmdResult<Vec<String>> {
+    obs.inputs().await.map_err(err)
+}
+
+#[tauri::command]
+async fn obs_filters(obs: State<'_, ObsHandle>, source: String) -> CmdResult<Vec<Filter>> {
+    obs.filters(&source).await.map_err(err)
+}
+
+#[tauri::command]
+async fn obs_hotkeys(obs: State<'_, ObsHandle>) -> CmdResult<Vec<String>> {
+    obs.hotkeys().await.map_err(err)
+}
+
 fn init_logging(data: &DataDir) -> Option<WorkerGuard> {
     std::fs::create_dir_all(data.logs_dir()).ok()?;
     let appender = tracing_appender::rolling::RollingFileAppender::builder()
@@ -171,8 +237,10 @@ fn main() {
     };
     let _log_guard = init_logging(&data);
 
+    let obs = ObsHandle::new(ObsSettings::default());
     let mut registry = Registry::new();
     deck_windows::register_all(&mut registry);
+    deck_obs::register_all(&mut registry, &obs);
     let core = match Core::new(data, registry, CoreOptions::default()) {
         Ok(c) => c,
         Err(e) => {
@@ -181,10 +249,12 @@ fn main() {
             std::process::exit(1);
         }
     };
+    obs.set_settings(core.obs_settings());
 
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| focus_main(app)))
         .manage(core.clone())
+        .manage(obs)
         .setup(move |app| {
             let handle = app.handle().clone();
             let core = core.clone();
@@ -229,6 +299,14 @@ fn main() {
             set_network,
             run_selftest,
             add_firewall_rule,
+            obs_get_settings,
+            obs_save_settings,
+            obs_info,
+            obs_scenes,
+            obs_scene_items,
+            obs_inputs,
+            obs_filters,
+            obs_hotkeys,
         ])
         .run(tauri::generate_context!())
         .expect("error while running the application");

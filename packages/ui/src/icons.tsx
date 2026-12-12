@@ -130,6 +130,36 @@ const ICONS: Record<string, () => ReactElement> = {
   power: () => <path {...STROKE} d="M12 3v8M7 6.5a7 7 0 1010 0" />,
   monitor: () => <path {...STROKE} d="M3 5h18v11H3zM9 20h6M12 16v4" />,
   text: () => <path {...STROKE} d="M5 6h14M12 6v13M9 19h6" />,
+  eye: () => (
+    <>
+      <path {...STROKE} d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z" />
+      <circle {...FILL} cx="12" cy="12" r="2.8" />
+    </>
+  ),
+  'eye-off': () => (
+    <path
+      {...STROKE}
+      d="M2 12s3.6-6.5 10-6.5c2 0 3.7.6 5.1 1.4M22 12s-3.6 6.5-10 6.5c-2 0-3.7-.6-5.1-1.4M4 4l16 16"
+    />
+  ),
+  'mic-off': () => (
+    <>
+      <rect {...FILL} x="9" y="3" width="6" height="11" rx="3" />
+      <path {...STROKE} d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M3.5 3.5l17 17" />
+    </>
+  ),
+  broadcast: () => (
+    <>
+      <circle {...FILL} cx="12" cy="12" r="2.4" />
+      <path {...STROKE} d="M8 8a5.7 5.7 0 0 0 0 8M16 8a5.7 5.7 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14" />
+    </>
+  ),
+  replay: () => (
+    <>
+      <path {...STROKE} d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5" />
+      <path {...FILL} d="M10.5 9v6l4.5-3Z" />
+    </>
+  ),
 };
 
 export function iconNames(): string[] {

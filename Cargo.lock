@@ -785,6 +785,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "deck-obs"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "deck-core",
+ "deck-protocol",
+ "futures-util",
+ "parking_lot",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tokio",
+ "tokio-tungstenite 0.30.0",
+ "tracing",
+]
+
+[[package]]
 name = "deck-protocol"
 version = "0.1.0"
 dependencies = [
@@ -4403,6 +4420,7 @@ name = "ur-desk"
 version = "0.1.0"
 dependencies = [
  "deck-core",
+ "deck-obs",
  "deck-protocol",
  "deck-windows",
  "rfd",

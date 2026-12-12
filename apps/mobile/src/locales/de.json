@@ -33,5 +33,10 @@
   "err.actionUnavailable": "Aktion nicht verfügbar",
   "err.timeout": "Keine Antwort vom PC",
   "err.internal": "Interner Fehler",
+  "err.obsUnreachable": "OBS nicht erreichbar",
+  "err.obsAuth": "OBS-Passwort falsch",
+  "err.obsNotFound": "In OBS nicht gefunden",
+  "err.obsNotConfigured": "OBS-Taste nicht eingerichtet",
+  "err.obsFailed": "OBS hat die Anfrage abgelehnt",
   "err.generic": "Fehlgeschlagen"
 }

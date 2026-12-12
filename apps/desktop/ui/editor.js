@@ -132,6 +132,11 @@
     power: `<path ${S} d="M12 3v8M7 6.5a7 7 0 1010 0"/>`,
     monitor: `<path ${S} d="M3 5h18v11H3zM9 20h6M12 16v4"/>`,
     text: `<path ${S} d="M5 6h14M12 6v13M9 19h6"/>`,
+    eye: `<path ${S} d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle ${S} cx="12" cy="12" r="3"/>`,
+    'eye-off': `<path ${S} d="M4 4l16 16M9.9 5.8A9.6 9.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-3 3.8M6.2 7.6A16 16 0 0 0 2.5 12S6 18.5 12 18.5a9.5 9.5 0 0 0 3.9-.8"/>`,
+    'mic-off': `<rect ${S} x="9" y="3" width="6" height="11" rx="3"/><path ${S} d="M5 11a7 7 0 0 0 14 0M12 18v3M3 3l18 18"/>`,
+    broadcast: `<circle ${F} cx="12" cy="12" r="2"/><path ${S} d="M7.5 7.5a6.5 6.5 0 0 0 0 9M16.5 7.5a6.5 6.5 0 0 1 0 9"/>`,
+    replay: `<path ${S} d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4h4"/><path ${F} d="M10.5 9v6l4.5-3Z"/>`,
   };
   const svg = (name, extra) =>
     `<svg viewBox="0 0 24 24" aria-hidden="true" ${extra || ''}>${ICONS[name] || `<rect ${F} x="5" y="5" width="14" height="14" rx="3"/>`}</svg>`;
@@ -154,6 +159,7 @@
     kids.flat().forEach((c) => c != null && n.append(c.nodeType ? c : document.createTextNode(c)));
     return n;
   };
+  UR.h = h;
 
   let root, cfg = null, actions = [], catalog = [], loadError = false, query = '';
   const sourceCache = {};
@@ -206,6 +212,11 @@
       if (!saveTimer) setStatus('saved');
     } catch (e) {
       setStatus('saveFailed');
+      if (ui.status) {
+        const msg = String((e && e.message) || e || '');
+        ui.status.title = msg;
+        if (msg) ui.status.textContent = UR.t('saveFailed') + ': ' + msg.slice(0, 60);
+      }
     }
   }
 
@@ -386,6 +397,16 @@
     }, h('span', { html: svg(icon) }), h('span', {}, actLabel(id)));
     dragSource(chip, () => ({ action: id }), () => actLabel(id));
     return chip;
+  }
+
+  let obsOnline = false;
+  function setObs(on) {
+    obsOnline = on;
+    ui.obsDot.classList.toggle('on', on);
+    ui.obsTxt.textContent = UR.t(on ? 'obsOn' : 'obsOff');
+  }
+  async function refreshObs() {
+    setObs(UR.obs ? await UR.obs.ping() : false);
   }
 
   function renderPalette() {
@@ -618,6 +639,15 @@
     };
     const hint = UR.t('hint.' + a.id);
     if (hint !== 'hint.' + a.id) box.append(h('p', { class: 'hint-t' }, hint));
+    if (UR.obs && UR.obs.isObs(a.id)) {
+      // OBS parameters depend on each other (source on scene), so obs.js renders them with live pickers.
+      const inst = Object.assign({}, first, { params: Object.assign({}, first.params) });
+      box.append(...UR.obs.paramFields(inst, () => {
+        slot.keys.forEach((k) => { if (e.bindings[k]) e.bindings[k].params = Object.assign({}, inst.params); });
+        commit();
+        renderGrid();
+      }));
+    }
     a.fields.forEach((spec) => box.append(paramField(spec, first.params || {}, setParam)));
     box.append(testRow(() => e.bindings[slot.keys[0]]));
     return box;
@@ -691,7 +721,7 @@
         out.textContent = UR.t('testOk');
       } catch (err) {
         const [code, detail] = String((err && err.message) || err).split('|');
-        const msg = UR.t('err.' + code);
+        const msg = code.startsWith('obs') && UR.obs ? UR.obs.errText(code + ':') : UR.t('err.' + code);
         out.className = 'test-out bad';
         out.textContent = msg === 'err.' + code ? String(err && err.message || err) : detail ? `${msg}: ${detail}` : msg;
       }
@@ -759,7 +789,10 @@
     ui.dev = h('button', { class: 'ed-btn ed-dev', onclick: () => UR.scene.openDevices() }, h('i'), ui.devTxt);
     ui.search = h('input', { type: 'search', class: 'pal-search', placeholder: UR.t('search'), 'aria-label': UR.t('search'), oninput: (ev) => { query = ev.target.value; renderPalette(); } });
     ui.palList = h('div', { class: 'pal-list' });
-    ui.pal = h('aside', { class: 'ed-pal' }, (ui.palTitle = h('h5', {}, UR.t('actions'))), ui.search, ui.palList);
+    ui.obsDot = h('i', { class: 'obs-dot' });
+    ui.obsTxt = h('span', {}, UR.t('obsOff'));
+    ui.obsBtn = h('button', { class: 'ed-btn obs-conn', onclick: () => UR.obs && UR.obs.openSettings(refreshObs) }, ui.obsDot, ui.obsTxt);
+    ui.pal = h('aside', { class: 'ed-pal' }, (ui.palTitle = h('h5', {}, UR.t('actions'))), ui.obsBtn, ui.search, ui.palList);
     ui.tabs = h('div', { class: 'ed-tabs' });
     ui.grid = h('div', { class: 'ed-grid' });
     ui.gridwrap = h('div', { class: 'ed-gridwrap' }, ui.grid);
@@ -779,6 +812,7 @@
       ui.lang.textContent = UR.t('langBtn');
       ui.lang.title = UR.t('langTitle');
       ui.palTitle.textContent = UR.t('actions');
+      setObs(obsOnline);
       ui.search.placeholder = UR.t('search');
       ui.search.setAttribute('aria-label', UR.t('search'));
       setStatus(statusKey);
@@ -817,6 +851,7 @@
       normalizeSel();
       renderAll();
       setStatus('saved');
+      refreshObs();
     } catch (e) {
       loadError = true;
       ui.palList.replaceChildren();
