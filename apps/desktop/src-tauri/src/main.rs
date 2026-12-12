@@ -1,6 +1,8 @@
 // Never show a console window (the log goes to a file in the data folder).
 #![windows_subsystem = "windows"]
 
+mod about;
+
 use deck_core::paths::DataDir;
 use deck_core::views::*;
 use deck_core::{Core, CoreEvent, CoreOptions, Registry};
@@ -201,6 +203,29 @@ async fn obs_hotkeys(obs: State<'_, ObsHandle>) -> CmdResult<Vec<String>> {
     obs.hotkeys().await.map_err(err)
 }
 
+#[tauri::command]
+async fn app_info(core: State<'_, Core>) -> CmdResult<about::AppInfo> {
+    Ok(about::info(core.data_dir()))
+}
+
+#[tauri::command]
+async fn check_update() -> CmdResult<about::UpdateInfo> {
+    tokio::task::spawn_blocking(about::check_update).await.map_err(err)?
+}
+
+/// `which` is "logs", "data" or "releases"; the UI never passes a path or URL.
+#[tauri::command]
+async fn open_folder(core: State<'_, Core>, which: String) -> CmdResult<()> {
+    let data = core.data_dir();
+    let path = match which.as_str() {
+        "logs" => data.logs_dir(),
+        "data" => data.root().clone(),
+        "releases" => return about::open_releases(),
+        _ => return Err("unknown folder".into()),
+    };
+    about::open_folder(&path)
+}
+
 fn init_logging(data: &DataDir) -> Option<WorkerGuard> {
     std::fs::create_dir_all(data.logs_dir()).ok()?;
     let appender = tracing_appender::rolling::RollingFileAppender::builder()
@@ -307,6 +332,9 @@ fn main() {
             obs_inputs,
             obs_filters,
             obs_hotkeys,
+            app_info,
+            check_update,
+            open_folder,
         ])
         .run(tauri::generate_context!())
         .expect("error while running the application");

@@ -134,7 +134,7 @@ body.is-editor .ui .nav,body.is-editor .wm,body.is-editor .badge-pos{visibility:
 .sheet p{margin:0 0 14px;font-size:14px;color:#44504a;font-weight:500}
 .sheet .big{font-size:56px;font-weight:900;letter-spacing:.06em;text-align:center;margin:8px 0 18px;color:var(--green-800)}
 .sheet .btns{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
-.btn{border:0;cursor:pointer;font-weight:700;font-size:14px;padding:10px 18px;border-radius:4px;background:#e8eeea;color:var(--ink);
+.btn{border:0;cursor:pointer;font-weight:700;font-size:14px;padding:10px 18px;border-radius:4px;background:#e8eeea;color:var(--ink);white-space:nowrap;
   transition:transform .15s,background .15s}
 .btn:hover{transform:translateY(-1px);background:#dbe6df}
 .btn.pri{background:var(--green-800);color:#fff}.btn.pri:hover{background:var(--green-700)}
@@ -214,6 +214,7 @@ body.is-editor .ui .nav,body.is-editor .wm,body.is-editor .badge-pos{visibility:
     </div>
     <div class="nav r">
       <button class="tag pre" data-tag="devices" id="tDevices"></button>
+      <button class="tag pre" data-tag="about" id="tAbout"></button>
       <button class="tag pre" data-tag="connect" id="tConnect"></button>
       <button class="tag pre" data-tag="lang" id="tLang"></button>
     </div>
@@ -229,6 +230,7 @@ body.is-editor .ui .nav,body.is-editor .wm,body.is-editor .badge-pos{visibility:
 <script src="scene.js"></script>
 <script src="editor.js"></script>
 <script src="obs.js"></script>
+<script src="about.js"></script>
 <script src="boot.js"></script>
 </body>
 </html>

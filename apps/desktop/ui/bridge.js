@@ -42,6 +42,9 @@
     obsInputs: () => call('obs_inputs'), // string[]
     obsFilters: (source) => call('obs_filters', { source }), // { name, enabled }[]
     obsHotkeys: () => call('obs_hotkeys'), // string[]
+    appInfo: () => call('app_info'), // { version, dataDir, logsDir, repo }
+    checkUpdate: () => call('check_update'), // { current, latest, available, url, notes }; read-only, installs nothing
+    openFolder: (which) => call('open_folder', { which }), // 'logs' | 'data' | 'releases'
     onEvent(cb) {
       listeners.add(cb);
       return () => listeners.delete(cb);

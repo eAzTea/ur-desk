@@ -829,10 +829,12 @@
     ui.main = h('main', { class: 'ed-main' }, ui.tabs, ui.stage);
     ui.backBtn = h('button', { class: 'ed-btn', onclick: async () => { await flush(); UR.scene.toHero(); } }, UR.t('back'));
     ui.lang = h('button', { class: 'ed-btn', title: UR.t('langTitle'), onclick: () => UR.toggleLang() }, UR.t('langBtn'));
+    ui.about = h('button', { class: 'ed-btn', onclick: () => UR.about.open() }, UR.t('aboutBtn'));
     ui.top = h('div', { class: 'ed-top' },
       ui.backBtn,
-      h('img', { class: 'ed-logo', src: 'logo.svg', alt: 'UR-DESK', width: 34, height: 34 }), ui.sel, h('span', { class: 'ed-flex' }), ui.status, ui.lang, ui.dev);
+      h('img', { class: 'ed-logo', src: 'logo.svg', alt: 'UR-DESK', width: 34, height: 34 }), ui.sel, h('span', { class: 'ed-flex' }), ui.status, ui.about, ui.lang, ui.dev);
     UR.onLang(() => {
+      ui.about.textContent = UR.t('aboutBtn');
       ui.backBtn.textContent = UR.t('back');
       ui.lang.textContent = UR.t('langBtn');
       ui.lang.title = UR.t('langTitle');

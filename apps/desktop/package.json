@@ -6,7 +6,7 @@
   "scripts": {
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build",
-    "typecheck": "node --check ui/bridge.js && node --check ui/scene.js && node --check ui/editor.js && node --check ui/boot.js"
+    "typecheck": "node --check ui/bridge.js && node --check ui/scene.js && node --check ui/editor.js && node --check ui/boot.js && node --check ui/obs.js && node --check ui/about.js"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.13.0"

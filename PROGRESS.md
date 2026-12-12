@@ -34,12 +34,25 @@ Working name: **UR-DESK** (change it only in `brand.json`, then `npm run brand`)
 - Editor sidebar reorganised: search pinned at the top (glass style), collapsible category groups with counts (state saved in
   localStorage `urdesk.palOpen`), OBS connection status pinned at the bottom.
 
+- Editor form fields for the selected button (icons, colours); German/English toggle for editor and hero.
+- About dialog (`ui/about.js`, `src-tauri/src/about.rs`): version, repository link, log/data folder shortcuts
+  (`open_folder`), manual update check against `https://api.github.com/repos/eAzTea/ur-desk/releases/latest`
+  (install nothing, link to the download page). `ureq` 3 as the only new dependency.
+- NSIS installer config (`targets: ["nsis"]`, per-user, de/en) - `npx tauri build` produces
+  `target\release\ur-desk.exe` and `target\release\bundle\nsis\UR-DESK_0.1.0_x64-setup.exe`;
+  silent install/uninstall verified, installed app opens without a console, user data survives uninstall.
+- `README.md` (English, with screenshots in `docs/img`), `CHANGELOG.md`, `LICENSE` (MIT), `docs/MANUAL_TESTS.md`.
+
 ## Open
 - Audio (master + per application, mic mute, sliders, two-way state), macros.
 - OBS: live state on buttons (e.g. lit while muted/recording).
-- Import/export, tray, autostart, installer.
-- More e2e (pairing, unpaired press rejected, ack/error, offline overlay), `docs/MANUAL_TESTS.md`.
+- Import/export with a confirmation list, tray, autostart, DPAPI for the OBS password.
+- Publishing the repo (merge with `origin/main`, push) and the GitHub release with assets.
+- More e2e (pairing, unpaired press rejected, ack/error, offline overlay).
 - Auto-dive when the app starts with a phone already connected (open question).
+- Portrait phone tiles are tall and narrow in a 4x3 grid (landscape is fine).
+- Network address cannot be chosen in the UI yet (`set_network` command exists, no UI); the server auto-picks
+  and follows the PC's IP. Firewall helpers (`get_firewall`, `add_firewall_rule`) also have no UI yet.
 
 ## Decisions
 - Rust backend; the phone only sends "element X pressed". Actions and parameters live only on the PC.
@@ -54,3 +67,8 @@ Working name: **UR-DESK** (change it only in `brand.json`, then `npm run brand`)
   Game Bar actions need Xbox Game Bar; plain HTTP on the LAN can be sniffed.
 - Playwright browser download fails here: only installed Edge is used for e2e; WebKit not installed.
 - The OBS password is stored in plain text in the local config file.
+- Updates are manual: the About dialog only checks the GitHub releases API. No signed Tauri updater
+  (would need keys plus a `latest.json`), and the updater was only tested against a 404 (no release yet).
+- Installer/update check verified on one Windows 11 machine only, not on a clean PC. Files are not code-signed
+  (SmartScreen warning).
+- No shutdown/sleep actions yet; only `system.lock` exists.

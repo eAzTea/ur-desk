@@ -368,7 +368,7 @@
       document.querySelectorAll('.pre').forEach((n) => n.classList.remove('pre'));
       return;
     }
-    const tags = [el.tHome, el.tEditor, el.tConnect, el.tDevices, el.tLang];
+    const tags = [el.tHome, el.tEditor, el.tConnect, el.tDevices, el.tAbout, el.tLang];
     tags.forEach((t, i) =>
       anim(t, [{ opacity: 0, transform: 'translateY(-40px) rotate(-4deg)' }, { opacity: 1, transform: 'none' }], {
         duration: 700, delay: 120 + i * 80, easing: 'cubic-bezier(.3,1.5,.5,1)',
@@ -512,7 +512,9 @@
       sheetBg: $('#sheetBg'), sheet: $('#sheet'),
     });
     el.tLang = $('#tLang');
+    el.tAbout = $('#tAbout');
     const labelNav = () => {
+      el.tAbout.textContent = UR.t('aboutBtn');
       el.tHome.textContent = UR.t('navHome');
       el.tEditor.textContent = UR.t('navEditor');
       el.tDevices.textContent = UR.t('navDevices');
@@ -522,6 +524,7 @@
     };
     labelNav();
     el.tLang.addEventListener('click', UR.toggleLang);
+    el.tAbout.addEventListener('click', () => UR.about.open());
     UR.onLang(() => {
       labelNav();
       render();
@@ -529,6 +532,7 @@
       if (st.sheet === 'pair' && pendingNow) { pendingId = null; showPending(pendingNow); }
       else if (st.sheet === 'qr') openQr();
       else if (st.sheet === 'devices') UR.renderDevices();
+      else if (st.sheet === 'about') UR.about.open();
     });
     document.documentElement.lang = lang;
     document.getElementById('badgeImg').src = ASSETS.badge;
