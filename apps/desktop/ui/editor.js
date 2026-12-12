@@ -759,7 +759,7 @@
     ui.dev = h('button', { class: 'ed-btn ed-dev', onclick: () => UR.scene.openDevices() }, h('i'), ui.devTxt);
     ui.search = h('input', { type: 'search', class: 'pal-search', placeholder: UR.t('search'), 'aria-label': UR.t('search'), oninput: (ev) => { query = ev.target.value; renderPalette(); } });
     ui.palList = h('div', { class: 'pal-list' });
-    ui.pal = h('aside', { class: 'ed-pal' }, h('h5', {}, UR.t('actions')), ui.search, ui.palList);
+    ui.pal = h('aside', { class: 'ed-pal' }, (ui.palTitle = h('h5', {}, UR.t('actions'))), ui.search, ui.palList);
     ui.tabs = h('div', { class: 'ed-tabs' });
     ui.grid = h('div', { class: 'ed-grid' });
     ui.gridwrap = h('div', { class: 'ed-gridwrap' }, ui.grid);
@@ -769,9 +769,23 @@
     ui.stage = h('div', { class: 'ed-stage' }, ui.phone);
     ui.insp = h('aside', { class: 'ed-insp' });
     ui.main = h('main', { class: 'ed-main' }, ui.tabs, ui.stage);
+    ui.backBtn = h('button', { class: 'ed-btn', onclick: async () => { await flush(); UR.scene.toHero(); } }, UR.t('back'));
+    ui.lang = h('button', { class: 'ed-btn', title: UR.t('langTitle'), onclick: () => UR.toggleLang() }, UR.t('langBtn'));
     ui.top = h('div', { class: 'ed-top' },
-      h('button', { class: 'ed-btn', onclick: async () => { await flush(); UR.scene.toHero(); } }, UR.t('back')),
-      h('img', { class: 'ed-logo', src: 'logo.svg', alt: 'UR-DESK', width: 34, height: 34 }), ui.sel, h('span', { class: 'ed-flex' }), ui.status, ui.dev);
+      ui.backBtn,
+      h('img', { class: 'ed-logo', src: 'logo.svg', alt: 'UR-DESK', width: 34, height: 34 }), ui.sel, h('span', { class: 'ed-flex' }), ui.status, ui.lang, ui.dev);
+    UR.onLang(() => {
+      ui.backBtn.textContent = UR.t('back');
+      ui.lang.textContent = UR.t('langBtn');
+      ui.lang.title = UR.t('langTitle');
+      ui.palTitle.textContent = UR.t('actions');
+      ui.search.placeholder = UR.t('search');
+      ui.search.setAttribute('aria-label', UR.t('search'));
+      setStatus(statusKey);
+      setDevs(UR.scene.state.devices);
+      if (cfg && !loadError) renderAll();
+      else if (loadError) ui.insp.replaceChildren(h('div', { class: 'ed-empty' }, UR.t('loadFailed')));
+    });
     root.append(ui.top, h('div', { class: 'ed-body' }, ui.pal, ui.main, ui.insp));
     // Pointer-follow sheen and edge light for the glass buttons.
     root.addEventListener('pointermove', (e) => {

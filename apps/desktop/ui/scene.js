@@ -24,8 +24,22 @@
     Object.assign(DICT.en, en);
     Object.assign(DICT.de, de);
   };
-  let lang = (navigator.languages || [navigator.language || 'en']).some((l) => /^de/i.test(l)) ? 'de' : 'en';
+  const LANG_KEY = 'ur-desk.lang';
+  const savedLang = () => {
+    try { const v = localStorage.getItem(LANG_KEY); return v === 'de' || v === 'en' ? v : null; } catch (_) { return null; }
+  };
+  let lang = savedLang() || ((navigator.languages || [navigator.language || 'en']).some((l) => /^de/i.test(l)) ? 'de' : 'en');
   UR.lang = () => lang;
+  const langListeners = [];
+  UR.onLang = (fn) => langListeners.push(fn);
+  UR.setLang = (l) => {
+    if ((l !== 'de' && l !== 'en') || l === lang) return;
+    lang = l;
+    try { localStorage.setItem(LANG_KEY, l); } catch (_) { /* the choice then lasts for this session only */ }
+    document.documentElement.lang = l;
+    langListeners.forEach((fn) => fn(l));
+  };
+  UR.toggleLang = () => UR.setLang(lang === 'de' ? 'en' : 'de');
   UR.t = (key, params) => {
     const s = (DICT[lang] && DICT[lang][key]) || DICT.en[key] || key;
     return params ? s.replace(/\{(\w+)\}/g, (m, k) => (k in params ? params[k] : m)) : s;
@@ -33,6 +47,7 @@
   UR.esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   UR.addStrings(
     {
+      langBtn: 'Language: EN', langTitle: 'Switch to German',
       navHome: 'home', navEditor: 'editor', navDevices: 'devices', navConnect: 'connect a phone',
       cardH: 'SCAN WITH<br>YOUR PHONE', cardOk: 'CONNECTED', ip: 'IP', code: 'CODE',
       expires: 'new code in {s}s',       hintLocked: 'scan the card to connect a phone', signIn: 'Sign in',
@@ -46,6 +61,7 @@
       noNetwork: 'no network found', serverOther: 'server error', unreachable: 'backend not reachable',
     },
     {
+      langBtn: 'Sprache: DE', langTitle: 'Auf Englisch umstellen',
       navHome: 'start', navEditor: 'editor', navDevices: 'geräte', navConnect: 'handy verbinden',
       cardH: 'MIT DEM<br>HANDY SCANNEN', cardOk: 'VERBUNDEN', ip: 'IP', code: 'CODE',
       expires: 'neuer Code in {s}s', hintLocked: 'Karte scannen, um ein Handy zu verbinden', signIn: 'Anmelden',
@@ -244,7 +260,9 @@
   UR.closeSheet = closeSheet;
 
   let pendingId = null;
+  let pendingNow = null;
   function showPending(p) {
+    pendingNow = p || null;
     if (!p) {
       if (st.sheet === 'pair') closeSheet();
       pendingId = null;
@@ -349,7 +367,7 @@
       document.querySelectorAll('.pre').forEach((n) => n.classList.remove('pre'));
       return;
     }
-    const tags = [el.tHome, el.tEditor, el.tConnect, el.tDevices];
+    const tags = [el.tHome, el.tEditor, el.tConnect, el.tDevices, el.tLang];
     tags.forEach((t, i) =>
       anim(t, [{ opacity: 0, transform: 'translateY(-40px) rotate(-4deg)' }, { opacity: 1, transform: 'none' }], {
         duration: 700, delay: 120 + i * 80, easing: 'cubic-bezier(.3,1.5,.5,1)',
@@ -492,10 +510,25 @@
       tHome: $('#tHome'), tEditor: $('#tEditor'), tDevices: $('#tDevices'), tConnect: $('#tConnect'),
       sheetBg: $('#sheetBg'), sheet: $('#sheet'),
     });
-    el.tHome.textContent = UR.t('navHome');
-    el.tEditor.textContent = UR.t('navEditor');
-    el.tDevices.textContent = UR.t('navDevices');
-    el.tConnect.textContent = UR.t('navConnect');
+    el.tLang = $('#tLang');
+    const labelNav = () => {
+      el.tHome.textContent = UR.t('navHome');
+      el.tEditor.textContent = UR.t('navEditor');
+      el.tDevices.textContent = UR.t('navDevices');
+      el.tConnect.textContent = UR.t('navConnect');
+      el.tLang.textContent = UR.t('langBtn');
+      el.tLang.title = UR.t('langTitle');
+    };
+    labelNav();
+    el.tLang.addEventListener('click', UR.toggleLang);
+    UR.onLang(() => {
+      labelNav();
+      render();
+      // An open dialog keeps its place and is redrawn in the new language.
+      if (st.sheet === 'pair' && pendingNow) { pendingId = null; showPending(pendingNow); }
+      else if (st.sheet === 'qr') openQr();
+      else if (st.sheet === 'devices') UR.renderDevices();
+    });
     document.documentElement.lang = lang;
     document.getElementById('badgeImg').src = ASSETS.badge;
     layout();
