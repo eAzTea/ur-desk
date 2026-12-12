@@ -1,5 +1,5 @@
-// Hide the extra console window in release builds on Windows.
-#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+// Never show a console window (the log goes to a file in the data folder).
+#![windows_subsystem = "windows"]
 
 use deck_core::paths::DataDir;
 use deck_core::views::*;

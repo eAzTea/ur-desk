@@ -409,6 +409,16 @@
     setObs(UR.obs ? await UR.obs.ping() : false);
   }
 
+  // Open palette groups are remembered between sessions; the first run shows only the essentials.
+  const openGroups = new Set((() => {
+    try { return JSON.parse(localStorage.getItem('urdesk.palOpen') || 'null') || ['nav', 'streamer']; } catch { return ['nav', 'streamer']; }
+  })());
+  function toggleGroup(cat) {
+    if (openGroups.has(cat)) openGroups.delete(cat); else openGroups.add(cat);
+    try { localStorage.setItem('urdesk.palOpen', JSON.stringify([...openGroups])); } catch { /* storage unavailable */ }
+    renderPalette();
+  }
+
   function renderPalette() {
     const q = query.trim().toLowerCase();
     const groups = [['nav', [{ id: 'nav.folder', icon: 'folder' }, { id: 'nav.back', icon: 'back' }]]];
@@ -420,7 +430,15 @@
     groups.forEach(([cat, items]) => {
       const shown = items.filter((a) => !q || actLabel(a.id).toLowerCase().includes(q) || a.id.toLowerCase().includes(q));
       if (!shown.length) return;
-      body.push(h('h6', {}, UR.t('cat.' + cat)), ...shown.map((a) => paletteChip(a.id, a.icon)));
+      // A search always expands the matching groups.
+      const open = !!q || openGroups.has(cat);
+      const head = h('button', {
+        class: 'pal-head', type: 'button', 'aria-expanded': String(open), onclick: () => { if (!q) toggleGroup(cat); },
+      }, h('span', { class: 'pal-chev', html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="m9 6 6 6-6 6"/></svg>' }),
+      h('span', { class: 'pal-name' }, UR.t('cat.' + cat)), h('span', { class: 'pal-count' }, String(shown.length)));
+      const group = h('section', { class: 'pal-group' + (open ? ' open' : '') }, head);
+      if (open) group.append(h('div', { class: 'pal-items' }, ...shown.map((a) => paletteChip(a.id, a.icon))));
+      body.push(group);
     });
     ui.palList.replaceChildren(...(body.length ? body : [h('p', { class: 'hint-t' }, catalog.length ? UR.t('noMatch') : UR.t('noActions'))]));
   }
@@ -787,12 +805,19 @@
     ui.sel = h('div', { style: 'display:flex;gap:14px;align-items:center;min-width:0' });
     ui.devTxt = h('span', {}, UR.t('devs0'));
     ui.dev = h('button', { class: 'ed-btn ed-dev', onclick: () => UR.scene.openDevices() }, h('i'), ui.devTxt);
-    ui.search = h('input', { type: 'search', class: 'pal-search', placeholder: UR.t('search'), 'aria-label': UR.t('search'), oninput: (ev) => { query = ev.target.value; renderPalette(); } });
+    ui.search = h('input', { type: 'search', class: 'pal-search', placeholder: UR.t('search'), 'aria-label': UR.t('search'), autocomplete: 'off', oninput: (ev) => { query = ev.target.value; renderPalette(); } });
     ui.palList = h('div', { class: 'pal-list' });
     ui.obsDot = h('i', { class: 'obs-dot' });
     ui.obsTxt = h('span', {}, UR.t('obsOff'));
     ui.obsBtn = h('button', { class: 'ed-btn obs-conn', onclick: () => UR.obs && UR.obs.openSettings(refreshObs) }, ui.obsDot, ui.obsTxt);
-    ui.pal = h('aside', { class: 'ed-pal' }, (ui.palTitle = h('h5', {}, UR.t('actions'))), ui.obsBtn, ui.search, ui.palList);
+    ui.pal = h('aside', { class: 'ed-pal' },
+      h('div', { class: 'pal-top' },
+        (ui.palTitle = h('h5', {}, UR.t('actions'))),
+        h('label', { class: 'pal-find' },
+          h('span', { class: 'pal-mag', html: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16 16 4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' }),
+          ui.search)),
+      ui.palList,
+      h('div', { class: 'pal-foot' }, ui.obsBtn));
     ui.tabs = h('div', { class: 'ed-tabs' });
     ui.grid = h('div', { class: 'ed-grid' });
     ui.gridwrap = h('div', { class: 'ed-gridwrap' }, ui.grid);

@@ -55,7 +55,7 @@ export class Harness {
   }
 
   /** Pairs a page through the real UI: code entry, then the PC-side confirmation. */
-  async pair(page: Page, name = 'Test phone') {
+  async pair(page: Page, name = 'Test phone', { keepGuide = false } = {}) {
     await page.goto(this.url);
     await page.getByTestId('device-name').fill(name);
     await page.getByTestId('pair-code').fill(this.code);
@@ -64,6 +64,7 @@ export class Harness {
     const req = await this.wait((e) => e.event === 'pairRequest' && this.events.indexOf(e) >= before);
     this.send(`confirm ${String(req.id)}`);
     await page.getByTestId('deck').waitFor();
+    if (!keepGuide) await page.getByTestId('guide-close').click();
   }
 
   async stop() {

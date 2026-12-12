@@ -25,11 +25,19 @@ Working name: **UR-DESK** (change it only in `brand.json`, then `npm run brand`)
 - DE/EN language toggle (hero + editor, stored in localStorage `ur-desk.lang`); hero "Sign in" descender clip fixed.
 - Half-filled buttons can be saved: action parameters are validated when a button is pressed (`resolve_action` -> `invalidParams`),
   not when the layout is saved. The editor shows the real save error next to the status.
+- OBS tested against a real OBS 31.1.2 (55 checks via a fake phone, all scene/source/mute/filter/record/virtual-cam/studio/hotkey
+  actions pass). Not tested: stream start, replay buffer (not enabled in that OBS). OBS itself crashed twice in its Qt layer
+  (`Qt6Widgets.dll`) while studio mode was toggled over WebSocket; not caused by UR-DESK.
+- Release build opens no console window (`#![windows_subsystem = "windows"]`, PE subsystem verified = GUI; helper processes use `CREATE_NO_WINDOW`).
+- Phone: after the first pairing a "add to home screen" guide appears once (iOS Safari / Android Chrome steps, de/en by phone language,
+  skipped when already running standalone; `HomeScreenGuide.tsx`, seen flag `urdesk.guideSeen`). e2e: `guide.spec.ts`.
+- Editor sidebar reorganised: search pinned at the top (glass style), collapsible category groups with counts (state saved in
+  localStorage `urdesk.palOpen`), OBS connection status pinned at the bottom.
 
 ## Open
 - Audio (master + per application, mic mute, sliders, two-way state), macros.
-- OBS: live state on buttons (e.g. lit while muted/recording); not tested against a real OBS yet.
-- Import/export, tray, autostart, installer, home-screen guide.
+- OBS: live state on buttons (e.g. lit while muted/recording).
+- Import/export, tray, autostart, installer.
 - More e2e (pairing, unpaired press rejected, ack/error, offline overlay), `docs/MANUAL_TESTS.md`.
 - Auto-dive when the app starts with a phone already connected (open question).
 

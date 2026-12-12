@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { useT } from '@ur-desk/ui';
 import type { DeckConnection } from './connection';
 import { Deck } from './Deck';
+import { HomeScreenGuide } from './HomeScreenGuide';
 import { i18n } from './i18n';
 import { PairScreen } from './PairScreen';
 
@@ -28,6 +29,7 @@ export function App({ connection }: { connection: DeckConnection }) {
   return (
     <>
       <Deck connection={connection} snap={snap} />
+      {snap.guide && <HomeScreenGuide onClose={() => connection.dismissGuide()} />}
       {!online && (
         <div className="overlay" role="alert" data-testid="offline-overlay">
           <div className="spinner" aria-hidden="true" />

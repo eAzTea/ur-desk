@@ -23,12 +23,15 @@ export interface Snapshot {
   hasInvite: boolean;
   /** A device token is stored, so "cancel pairing" has something to return to. */
   hasSavedDevice: boolean;
+  /** Show the "add to home screen" guide (once, right after the first pairing). */
+  guide: boolean;
   feedback: Readonly<Record<string, { state: FeedbackState; code?: string }>>;
   attempt: number;
 }
 
 const TOKEN_KEY = 'urdesk.token';
 const NAME_KEY = 'urdesk.name';
+const GUIDE_KEY = 'urdesk.guideSeen';
 const BACKOFF_MS = [300, 600, 1200, 2500, 4000];
 const CONNECT_TIMEOUT_MS = 5000;
 const PING_EVERY_MS = 4000;
@@ -46,6 +49,22 @@ function storage(): Storage | null {
   } catch {
     return null;
   }
+}
+
+export type Platform = 'ios' | 'android' | 'other';
+
+export function detectPlatform(ua: string, maxTouchPoints = 0): Platform {
+  if (/iPhone|iPad|iPod/i.test(ua)) return 'ios';
+  // iPadOS reports a desktop Mac user agent.
+  if (/Macintosh/i.test(ua) && maxTouchPoints > 1) return 'ios';
+  if (/Android/i.test(ua)) return 'android';
+  return 'other';
+}
+
+/** True when the page already runs as an installed home-screen app. */
+function isStandalone(): boolean {
+  const nav = navigator as Navigator & { standalone?: boolean };
+  return nav.standalone === true || window.matchMedia?.('(display-mode: standalone)').matches === true;
 }
 
 export function defaultDeviceName(ua: string): string {
@@ -85,6 +104,7 @@ export class DeckConnection {
       revoked: false,
       hasInvite: false,
       hasSavedDevice: this.token !== null,
+      guide: false,
       feedback: {},
       attempt: 0,
     };
@@ -129,6 +149,11 @@ export class DeckConnection {
 
   setDeviceName(name: string): void {
     this.set({ deviceName: name });
+  }
+
+  dismissGuide(): void {
+    storage()?.setItem(GUIDE_KEY, '1');
+    this.set({ guide: false });
   }
 
   /** Pair with the QR token (if present) or a 6-digit code typed by the user. */
@@ -250,7 +275,14 @@ export class DeckConnection {
         storage()?.setItem(NAME_KEY, msg.deviceName);
         this.invite = null;
         this.pairingSocket = false;
-        this.set({ hasInvite: false, hasSavedDevice: true, deviceName: msg.deviceName, verify: null });
+        const showGuide = storage()?.getItem(GUIDE_KEY) !== '1' && !isStandalone();
+        this.set({
+          hasInvite: false,
+          hasSavedDevice: true,
+          deviceName: msg.deviceName,
+          verify: null,
+          guide: showGuide,
+        });
         this.sendRaw({ t: 'hello', v: PROTOCOL_VERSION, token: msg.token });
         break;
       case 'welcome':

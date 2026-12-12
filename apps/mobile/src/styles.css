@@ -344,3 +344,47 @@ button.ghost {
   border-radius: 18px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
 }
+
+.overlay.guide {
+  z-index: 20;
+  align-items: center;
+  justify-content: safe center;
+  overflow-y: auto;
+  touch-action: pan-y;
+  background: rgba(7, 20, 14, 0.94);
+  padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+}
+
+.guide-card {
+  align-items: stretch;
+  gap: 14px;
+}
+
+.guide-card .logo {
+  align-self: center;
+}
+
+.guide-card h2,
+.guide-card .dim {
+  text-align: center;
+  max-width: none;
+}
+
+.guide-card h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+  color: var(--accent);
+}
+
+.guide-card ol {
+  margin: 0;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  line-height: 1.4;
+}
+
+.guide-card .small {
+  font-size: 13px;
+}
