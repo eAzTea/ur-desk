@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="UR-DESK">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0c3523"/>
+      <stop offset=".45" stop-color="#14503a"/>
+      <stop offset="1" stop-color="#9fd8bf"/>
+    </linearGradient>
+    <linearGradient id="fg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff"/>
+      <stop offset=".6" stop-color="#f1f5f3"/>
+      <stop offset="1" stop-color="#d7e6de"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- U and R share one stroke: the right arm of the U runs over the top into the stem of the R -->
+  <path d="M112 124V298a64 64 0 0 0 128 0V150H320V372" fill="none" stroke="url(#fg)" stroke-width="52" stroke-linejoin="round" stroke-linecap="butt"/>
+  <path d="M320 150H366a64 64 0 0 1 0 128H320M372 278L424 372" fill="none" stroke="url(#fg)" stroke-width="52" stroke-linejoin="round" stroke-linecap="butt"/>
+</svg>

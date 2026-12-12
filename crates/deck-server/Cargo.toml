@@ -1,0 +1,19 @@
+[package]
+name = "deck-server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+deck-core = { path = "../deck-core" }
+deck-windows = { path = "../deck-windows" }
+deck-protocol = { path = "../deck-protocol" }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "io-std", "io-util", "signal"] }
+serde_json = "1"
+tracing = "0.1"
+tracing-subscriber = "0.3"
+futures-util = "0.3"
+serde = { version = "1", features = ["derive"] }
+
+[features]
+e2e = []

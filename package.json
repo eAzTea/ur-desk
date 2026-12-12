@@ -1,0 +1,26 @@
+{
+  "name": "ur-desk",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "packages/*",
+    "apps/mobile",
+    "apps/desktop",
+    "e2e"
+  ],
+  "scripts": {
+    "brand": "node scripts/apply-brand.mjs",
+    "build:mobile": "npm run build -w @ur-desk/mobile",
+    "build:all": "npm run build:mobile",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test:ts": "npm run test -w @ur-desk/protocol -w @ur-desk/mobile",
+    "test:rust": "cargo test --workspace",
+    "e2e": "npm run test -w @ur-desk/e2e",
+    "dev": "npm run tauri:dev -w @ur-desk/desktop",
+    "build": "npm run tauri:build -w @ur-desk/desktop"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "typescript": "~5.9.3"
+  }
+}

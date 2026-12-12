@@ -1,0 +1,9 @@
+[
+  { "t": "hello", "v": 1, "token": "0123456789abcdef" },
+  { "t": "pairRequest", "v": 1, "secret": "123456", "name": "Pixel 8" },
+  { "t": "ping", "n": 42 },
+  { "t": "input", "element": "el-play-pause", "seq": 7, "kind": "tap" },
+  { "t": "input", "element": "el-play-pause", "seq": 8, "kind": "longPress" },
+  { "t": "input", "element": "el-play-pause", "seq": 9, "kind": "down" },
+  { "t": "input", "element": "el-play-pause", "seq": 10, "kind": "up" }
+]

@@ -1,0 +1,14 @@
+{
+  "name": "@ur-desk/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build",
+    "typecheck": "node --check ui/bridge.js && node --check ui/scene.js && node --check ui/editor.js && node --check ui/boot.js"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0"
+  }
+}

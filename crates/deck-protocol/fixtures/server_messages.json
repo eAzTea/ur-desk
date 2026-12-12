@@ -1,0 +1,48 @@
+[
+  {
+    "t": "welcome",
+    "v": 1,
+    "deviceId": "dev-1",
+    "deviceName": "Pixel 8",
+    "brand": "UR-DESK",
+    "profile": {
+      "id": "profile-default",
+      "name": "Default",
+      "rootFolder": "folder-root",
+      "folders": [
+        {
+          "id": "folder-root",
+          "name": "Home",
+          "pages": [
+            {
+              "id": "page-1",
+              "cols": 4,
+              "rows": 3,
+              "elements": [
+                {
+                  "id": "el-play-pause",
+                  "col": 0,
+                  "row": 0,
+                  "colSpan": 1,
+                  "rowSpan": 1,
+                  "kind": "button",
+                  "appearance": { "title": "Play / Pause", "icon": "play-pause", "color": "#3b82f6" },
+                  "on": { "tap": true, "longPress": false, "down": false, "up": false }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  { "t": "pairPending", "verify": "42" },
+  { "t": "paired", "token": "0123456789abcdef", "deviceName": "Pixel 8" },
+  { "t": "pairDenied", "code": "denied" },
+  { "t": "pong", "n": 42 },
+  { "t": "ack", "seq": 7, "status": "started", "latencyUs": 850 },
+  { "t": "ack", "seq": 7, "status": "ok" },
+  { "t": "ack", "seq": 7, "status": "error", "code": "inputBlocked" },
+  { "t": "error", "code": "unauthorized" },
+  { "t": "revoked" }
+]

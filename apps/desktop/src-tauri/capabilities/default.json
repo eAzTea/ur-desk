@@ -1,0 +1,7 @@
+{
+  "identifier": "app.urdesk.desktop",
+  "permissions": ["core:default"],
+  "windows": ["main"],
+  "description": "Permissions of the editor window. It only talks to the Rust core through our own commands.",
+  "$schema": "../gen/schemas/desktop-schema.json"
+}

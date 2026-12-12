@@ -1,0 +1,10 @@
+target/
+node_modules/
+dist/
+*.log
+.vite/
+test-results/
+playwright-report/
+apps/desktop/src-tauri/gen/
+apps/desktop/src-tauri/target/
+.e2e-data/

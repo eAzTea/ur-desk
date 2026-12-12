@@ -1,0 +1,22 @@
+[package]
+name = "ur-desk"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+build = "build.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+deck-core = { path = "../../../crates/deck-core" }
+deck-protocol = { path = "../../../crates/deck-protocol" }
+deck-windows = { path = "../../../crates/deck-windows" }
+tauri = { version = "2", features = [] }
+tauri-plugin-single-instance = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt", "sync"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+tracing-appender = "0.2"

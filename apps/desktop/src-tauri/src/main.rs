@@ -1,0 +1,199 @@
+// Hide the extra console window in release builds on Windows.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+use deck_core::paths::DataDir;
+use deck_core::views::*;
+use deck_core::{Core, CoreEvent, CoreOptions, Registry};
+use tauri::{AppHandle, Emitter, Manager, State};
+use tracing_appender::non_blocking::WorkerGuard;
+
+type CmdResult<T> = Result<T, String>;
+
+fn err<E: std::fmt::Display>(e: E) -> String {
+    e.to_string()
+}
+
+#[tauri::command]
+async fn server_status(core: State<'_, Core>) -> CmdResult<ServerStatus> {
+    Ok(core.server_status().await)
+}
+
+#[tauri::command]
+async fn get_settings(core: State<'_, Core>) -> CmdResult<SettingsView> {
+    Ok(core.settings())
+}
+
+#[tauri::command]
+async fn get_adapters(core: State<'_, Core>) -> CmdResult<Vec<AdapterView>> {
+    Ok(core.adapters())
+}
+
+#[tauri::command]
+async fn pairing_view(core: State<'_, Core>) -> CmdResult<Option<PairingView>> {
+    Ok(core.pairing_view().await)
+}
+
+#[tauri::command]
+async fn pending_pairings(core: State<'_, Core>) -> CmdResult<serde_json::Value> {
+    serde_json::to_value(core.pending_pairings()).map_err(err)
+}
+
+#[tauri::command]
+async fn devices(core: State<'_, Core>) -> CmdResult<Vec<DeviceView>> {
+    Ok(core.devices())
+}
+
+#[tauri::command]
+async fn config_get(core: State<'_, Core>) -> CmdResult<deck_protocol::model::Config> {
+    Ok(core.config_snapshot())
+}
+
+#[tauri::command]
+async fn config_save(core: State<'_, Core>, config: deck_protocol::model::Config) -> CmdResult<()> {
+    core.replace_layout(config)
+}
+
+#[tauri::command]
+async fn action_ids(core: State<'_, Core>) -> CmdResult<Vec<String>> {
+    Ok(core.action_ids())
+}
+
+#[tauri::command]
+async fn get_firewall(core: State<'_, Core>) -> CmdResult<FirewallView> {
+    Ok(core.firewall_status().await)
+}
+
+#[tauri::command]
+async fn get_report(core: State<'_, Core>) -> CmdResult<StartupReport> {
+    Ok(core.report().clone())
+}
+
+#[tauri::command]
+async fn confirm_pairing(core: State<'_, Core>, id: String) -> CmdResult<bool> {
+    Ok(core.confirm_pairing(&id))
+}
+
+#[tauri::command]
+async fn deny_pairing(core: State<'_, Core>, id: String) -> CmdResult<bool> {
+    Ok(core.deny_pairing(&id))
+}
+
+#[tauri::command]
+async fn remove_device(core: State<'_, Core>, id: String) -> CmdResult<bool> {
+    Ok(core.remove_device(&id))
+}
+
+#[tauri::command]
+async fn rename_device(core: State<'_, Core>, id: String, name: String) -> CmdResult<bool> {
+    Ok(core.rename_device(&id, &name))
+}
+
+#[tauri::command]
+async fn set_network(core: State<'_, Core>, bind_ip: Option<String>, port: u16) -> CmdResult<ServerStatus> {
+    core.set_network(bind_ip, port).await.map_err(err)
+}
+
+#[tauri::command]
+async fn run_selftest(core: State<'_, Core>) -> CmdResult<Vec<CheckResult>> {
+    Ok(core.selftest().await)
+}
+
+#[tauri::command]
+async fn add_firewall_rule(core: State<'_, Core>) -> CmdResult<()> {
+    core.add_firewall_rule().await
+}
+
+fn init_logging(data: &DataDir) -> Option<WorkerGuard> {
+    std::fs::create_dir_all(data.logs_dir()).ok()?;
+    let appender = tracing_appender::rolling::RollingFileAppender::builder()
+        .rotation(tracing_appender::rolling::Rotation::DAILY)
+        .filename_prefix(deck_core::brand::ID)
+        .filename_suffix("log")
+        .max_log_files(7)
+        .build(data.logs_dir())
+        .ok()?;
+    let (writer, guard) = tracing_appender::non_blocking(appender);
+    tracing_subscriber::fmt()
+        .with_writer(writer)
+        .with_ansi(false)
+        .with_env_filter(tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()))
+        .init();
+    Some(guard)
+}
+
+fn focus_main(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_focus();
+    }
+}
+
+fn main() {
+    let data = match DataDir::default_location() {
+        Ok(d) => d,
+        Err(e) => {
+            eprintln!("cannot create data directory: {e}");
+            std::process::exit(1);
+        }
+    };
+    let _log_guard = init_logging(&data);
+
+    let mut registry = Registry::new();
+    deck_windows::register_all(&mut registry);
+    let core = match Core::new(data, registry, CoreOptions::default()) {
+        Ok(c) => c,
+        Err(e) => {
+            tracing::error!(error = %e, "startup failed");
+            eprintln!("startup failed: {e}");
+            std::process::exit(1);
+        }
+    };
+
+    tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| focus_main(app)))
+        .manage(core.clone())
+        .setup(move |app| {
+            let handle = app.handle().clone();
+            let core = core.clone();
+            tauri::async_runtime::spawn(async move {
+                core.start_server().await;
+                core.spawn_network_watch();
+                let mut events = core.subscribe();
+                loop {
+                    match events.recv().await {
+                        Ok(e) => {
+                            let _ = handle.emit("core-event", &e);
+                        }
+                        Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {
+                            let _ = handle.emit("core-event", &CoreEvent::DevicesChanged);
+                        }
+                        Err(_) => break,
+                    }
+                }
+            });
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            server_status,
+            get_settings,
+            get_adapters,
+            pairing_view,
+            pending_pairings,
+            devices,
+            config_get,
+            config_save,
+            action_ids,
+            get_firewall,
+            get_report,
+            confirm_pairing,
+            deny_pairing,
+            remove_device,
+            rename_device,
+            set_network,
+            run_selftest,
+            add_firewall_rule,
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running the application");
+}

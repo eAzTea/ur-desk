@@ -1,0 +1,6 @@
+{
+  "name": "UR-DESK",
+  "id": "ur-desk",
+  "identifier": "app.urdesk.desktop",
+  "firewallRule": "UR-DESK"
+}
